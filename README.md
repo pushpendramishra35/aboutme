@@ -26,13 +26,15 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [TypeScript dashboard architecture](./case-studies/react-dashboard-architecture.html)
 - [Reusable component system](./case-studies/reusable-component-system.html)
 - [Firebase and GraphQL integration notes](./case-studies/firebase-graphql-integration-notes.html)
-- [Practical engineering research notes](./case-studies/engineering-research-notes.html)
+- [Practical engineering research notes](./case-studies/engineering-notes.html)
+- [List virtualization performance in React Native](./case-studies/list-virtualization-performance.html)
 
 ## Public Demo References
 
 - [`public-demos/react-native-stabilization-playbook`](./public-demos/react-native-stabilization-playbook/README.md)
 - [`public-demos/react-dashboard-architecture-demo`](./public-demos/react-dashboard-architecture-demo/README.md)
 - [`public-demos/reusable-component-system-demo`](./public-demos/reusable-component-system-demo/README.md)
+- [`public-demos/list-virtualization-performance-demo`](./public-demos/list-virtualization-performance-demo/README.md)
 
 ## Contact
 

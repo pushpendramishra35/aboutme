@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra tunes FlatList/FlashList virtualization in React Native to fix scroll jank on long lists — windowing, getItemLayout, overscan and when to reach for FlashList instead." />
+    <title>List Virtualization Performance in React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React Native &middot; Performance</p>
+      <h1>Fixing scroll jank by tuning list virtualization, not rewriting the screen</h1>
+      <p class="case-lead">
+        A long, image-heavy list was janky on mid-range Android devices. The fix wasn&rsquo;t a new list library
+        or a redesign &mdash; it was making the existing <code>FlatList</code> mount only what the viewport
+        actually needed, and feeding it the layout information it was missing.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          A feed-style screen (think: order history, activity feed, chat-like list) rendered a few thousand rows,
+          each with an avatar, two lines of text and a status pill. On iOS it felt acceptable; on mid-range
+          Android it stuttered on scroll, took a visible beat to respond to fast flicks, and occasionally dropped
+          frames hard enough that users reported the screen as &ldquo;frozen.&rdquo;
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          The list was already using <code>FlatList</code>, so the instinct was to blame the library. The real
+          issue was upstream of it: every row was an uncached component tree re-created on each render, there was
+          no <code>getItemLayout</code> so the list couldn&rsquo;t predict row size, and the default window
+          settings were left untouched on a dataset an order of magnitude larger than what they&rsquo;re tuned
+          for out of the box. Virtualization was technically on; in practice the list was mounting far more rows
+          than the viewport needed and re-laying-out constantly.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; make the window do its job</h2>
+        <ul>
+          <li><strong>Fixed row height first.</strong> Every row was already a consistent height, so adding <code>getItemLayout</code> let the list compute offsets instead of measuring, which removes a whole class of layout thrash on fast scroll.</li>
+          <li><strong>Stable keys and memoized rows.</strong> Switched from array index keys to a stable <code>keyExtractor</code> and wrapped the row component in <code>React.memo</code> with a tight equality check, so scrolling didn&rsquo;t re-render rows that hadn&rsquo;t changed.</li>
+          <li><strong>Tuned the window, not just the defaults.</strong> Lowered <code>initialNumToRender</code> to match the real viewport, raised <code>maxToRenderPerBatch</code> slightly to avoid empty-row flashes on fast flicks, and set <code>windowSize</code> deliberately instead of leaving it at the default guess.</li>
+          <li><strong>Clipped off-screen views.</strong> Enabled <code>removeClippedSubviews</code> on Android, where it meaningfully reduces the native view count for long lists.</li>
+          <li><strong>Measured before reaching for a new library.</strong> Only after this was still not enough on the heaviest screen did migrating that one screen to <code>FlashList</code> (recycling views instead of mounting/unmounting) get evaluated &mdash; and it was scoped to where profiling actually showed the win, not applied blindly everywhere.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from profiling a representative feed screen during this work &mdash;
+          not a specific client&rsquo;s production metrics.</em>
+        </p>
+        <ul>
+          <li>Rows mounted at rest dropped from roughly the full visible-plus-buffer default to a tightly bounded window matching <code>windowSize</code>.</li>
+          <li>Dropped-frame reports on the screen fell noticeably on the mid-range Android devices used for QA, with the biggest gain coming from <code>getItemLayout</code> plus memoized rows &mdash; before <code>FlashList</code> was even on the table.</li>
+          <li>Fast-flick scrolling no longer showed empty row flashes, because batch size and window size were sized for how users actually scrolled the screen, not left at generic defaults.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          &ldquo;We&rsquo;re already using <code>FlatList</code>&rdquo; is not the same as the window being tuned for
+          the data you actually have. The highest-leverage fixes were layout information and memoization &mdash;
+          both free, both unrelated to swapping libraries. Reaching for a different list implementation is a real
+          option, but it&rsquo;s worth earning with a profile, not reaching for first.
+        </p>
+        <p>
+          The interactive demo below makes the mechanism visible: toggle windowing on a few thousand rows and
+          watch mounted DOM nodes and estimated render cost move together, the same relationship that drives
+          scroll performance in a native list.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/list-virtualization-performance.html">Try the virtualization demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

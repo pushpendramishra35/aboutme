@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Interactive list virtualization demo by Pushpendra Mishra — see mounted DOM nodes and estimated frame cost drop when a long list is windowed, the way FlatList/FlashList do it in React Native." />
+    <title>List virtualization performance | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var t = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe7; --surface: #ffffff; --surface-2: #f9fbfd; --strong: #111827;
+        --text: #172033; --muted: #5b6577; --line: #dfe5ee; --accent: #0f766e;
+        --accent-dark: #0b4f4a; --accent-soft: #e3f5f2; --green: #16a34a; --amber: #b45309;
+        --red: #dc2626; --shadow: 0 24px 80px rgba(18,32,57,0.12); --on-accent: #ffffff;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+        --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+        --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --green: #34d399;
+        --amber: #fbbf24; --red: #f87171; --shadow: 0 24px 80px rgba(0,0,0,0.55); --on-accent: #04211d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+          --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+          --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --on-accent: #04211d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+      }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .back { color: var(--accent-dark); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .back:hover { text-decoration: underline; }
+      h1 { margin: 18px 0 4px; color: var(--strong); font-size: clamp(24px, 3vw, 34px); }
+      .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; max-width: 70ch; }
+      .toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line);
+        border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+      .toggle:hover { color: var(--text); border-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .stat { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--accent-dark); line-height: 1; }
+      .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .stat.warn b { color: var(--red); }
+
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+      .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
+      .ctrl { display: flex; align-items: center; gap: 10px; }
+      .ctrl label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+      .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+        padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+      .seg button.active { background: var(--accent); color: var(--on-accent); }
+      input[type="range"] { width: 130px; accent-color: var(--accent); }
+      .ctrl .val { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--accent-dark); min-width: 2.4em; }
+
+      .body-grid { display: grid; grid-template-columns: 1fr 48px; gap: 0; }
+      .listview { height: 420px; overflow-y: auto; position: relative; border-right: 1px solid var(--line); }
+      .listview-inner { position: relative; }
+      .lrow {
+        position: absolute; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 12px;
+        padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface);
+      }
+      .lrow.flow { position: static; width: 100%; }
+      .lrow .idx { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--muted); width: 56px; flex: none; }
+      .lrow .avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; background: var(--accent-soft); color: var(--accent-dark);
+        display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+      .lrow .meta { min-width: 0; }
+      .lrow .meta b { display: block; font-size: 13.5px; color: var(--text); }
+      .lrow .meta span { display: block; font-size: 12px; color: var(--muted); }
+
+      .minimap { position: relative; background: var(--surface-2); border-left: 1px solid var(--line); }
+      .minimap .window { position: absolute; left: 2px; right: 2px; background: var(--accent); opacity: 0.55; border-radius: 3px; }
+
+      .gauge-wrap { padding: 14px 16px; border-top: 1px solid var(--line); }
+      .gauge-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      .gauge-label b { font-family: "IBM Plex Mono", monospace; color: var(--text); }
+      .gauge { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; position: relative; }
+      .gauge-fill { height: 100%; background: var(--green); transition: width 0.12s ease, background 0.12s ease; }
+      .gauge-fill.amber { background: var(--amber); }
+      .gauge-fill.red { background: var(--red); }
+      .gauge-budget { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: 0.35; }
+
+      .note { padding: 14px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+      .note code { font-family: "IBM Plex Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+      .foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+      .foot a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .controls { gap: 12px; }
+        .body-grid { grid-template-columns: 1fr 28px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back" href="../index.html">&larr; Back to portfolio</a>
+        <button id="tg" class="toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+      </div>
+      <h1>List virtualization, visualized</h1>
+      <p class="sub">
+        Toggle windowing on a long scrolling list and watch what actually changes: how many rows exist in the DOM
+        right now, and the estimated per-frame render cost that follows from it. This is the mechanism behind
+        <code>FlatList</code> / <code>FlashList</code> in React Native &mdash; mount only what&rsquo;s near the
+        viewport, recycle the rest. No backend; everything below runs in your browser.
+      </p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <label>Rendering</label>
+            <div class="seg" role="tablist" aria-label="Rendering mode">
+              <button data-mode="virtual" class="active">Virtualized</button>
+              <button data-mode="flow">Render all</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>List size</label>
+            <div class="seg" role="tablist" aria-label="List size">
+              <button data-count="500">500</button>
+              <button data-count="2000" class="active">2,000</button>
+              <button data-count="10000">10,000</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="cost">Cost / row</label>
+            <input id="cost" type="range" min="0.1" max="3" step="0.1" value="0.9" />
+            <span class="val" id="costVal">0.9ms</span>
+          </div>
+          <div class="ctrl">
+            <label for="overscan">Overscan</label>
+            <input id="overscan" type="range" min="0" max="12" step="1" value="4" />
+            <span class="val" id="overscanVal">4</span>
+          </div>
+        </div>
+
+        <div class="body-grid">
+          <div class="listview" id="listview">
+            <div class="listview-inner" id="listviewInner"></div>
+          </div>
+          <div class="minimap" id="minimap">
+            <div class="window" id="minimapWindow"></div>
+          </div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-label">
+            <span>Estimated main-thread cost for this frame (mounted rows &times; cost/row)</span>
+            <b id="gaugeText">0.0ms</b>
+          </div>
+          <div class="gauge"><div class="gauge-budget" id="gaugeBudget"></div><div class="gauge-fill" id="gaugeFill" style="width:0%"></div></div>
+        </div>
+        <div class="note">
+          Budget line at <code>16.6ms</code> &mdash; the time a frame has to finish in in order to hold 60fps. Switch to
+          &ldquo;Render all&rdquo; on 10,000 rows to see why unbounded lists are the most common React Native scroll-jank
+          cause, and why <code>initialNumToRender</code>, <code>windowSize</code> and <code>getItemLayout</code> exist.
+        </div>
+      </div>
+
+      <p class="foot">
+        Built by Pushpendra Mishra &mdash; React Native / React engineer. Vanilla JS, one file, theme-aware.
+        Code reference: <a href="https://github.com/pushpendramishra35/aboutme/tree/main/public-demos/list-virtualization-performance-demo" target="_blank" rel="noopener">public-demos/list-virtualization-performance-demo</a>
+        &middot; <a href="../case-studies/list-virtualization-performance.html">read the case study &rarr;</a>
+      </p>
+    </div>
+
+    <script>
+      var ROW_H = 56;
+      var FRAME_BUDGET_MS = 16.6;
+      var state = { mode: "virtual", count: 2000, cost: 0.9, overscan: 4 };
+
+      var el = function (id) { return document.getElementById(id); };
+      var listview = el("listview");
+      var inner = el("listviewInner");
+      var minimapWindow = el("minimapWindow");
+
+      function names() { return ["Avery", "Jun", "Priya", "Malik", "Sofia", "Noah", "Lena", "Omar", "Ritu", "Kofi"]; }
+      function rowLabel(i) {
+        var n = names()[i % names().length];
+        return { initials: n.slice(0, 2).toUpperCase(), title: n + " " + (i + 1), sub: "row #" + i + " · synced" };
+      }
+
+      function renderRow(i, top, flow) {
+        var d = rowLabel(i);
+        var style = flow ? "" : ("top:" + top + "px");
+        return (
+          '<div class="lrow' + (flow ? " flow" : "") + '" style="' + style + '">' +
+            '<span class="idx">#' + i + "</span>" +
+            '<span class="avatar">' + d.initials + "</span>" +
+            '<span class="meta"><b>' + d.title + "</b><span>" + d.sub + "</span></span>" +
+          "</div>"
+        );
+      }
+
+      var mountedCount = 0;
+
+      function renderList() {
+        var total = state.count;
+        if (state.mode === "flow") {
+          inner.style.height = "auto";
+          var html = "";
+          for (var i = 0; i < total; i++) html += renderRow(i, 0, true);
+          inner.innerHTML = html;
+          mountedCount = total;
+          minimapWindow.style.display = "none";
+        } else {
+          minimapWindow.style.display = "block";
+          inner.style.height = total * ROW_H + "px";
+          renderWindow();
+        }
+        updateStats();
+      }
+
+      function renderWindow() {
+        var total = state.count;
+        var viewH = listview.clientHeight;
+        var scrollTop = listview.scrollTop;
+        var first = Math.max(0, Math.floor(scrollTop / ROW_H) - state.overscan);
+        var visible = Math.ceil(viewH / ROW_H);
+        var last = Math.min(total - 1, first + visible + state.overscan * 2);
+
+        var html = "";
+        for (var i = first; i <= last; i++) html += renderRow(i, i * ROW_H, false);
+        inner.innerHTML = html;
+        mountedCount = Math.max(0, last - first + 1);
+
+        var mapH = el("minimap").clientHeight;
+        var winTop = (first / total) * mapH;
+        var winH = Math.max(3, ((last - first + 1) / total) * mapH);
+        minimapWindow.style.top = winTop + "px";
+        minimapWindow.style.height = winH + "px";
+
+        updateStats();
+      }
+
+      function updateStats() {
+        var estMs = mountedCount * state.cost;
+        var pct = Math.min(100, (estMs / (FRAME_BUDGET_MS * 3)) * 100);
+        var budgetPct = (FRAME_BUDGET_MS / (FRAME_BUDGET_MS * 3)) * 100;
+
+        el("stats").innerHTML =
+          '<div class="stat"><b>' + mountedCount.toLocaleString() + "</b><span>DOM rows mounted</span></div>" +
+          '<div class="stat"><b>' + state.count.toLocaleString() + "</b><span>total rows in list</span></div>" +
+          '<div class="stat' + (estMs > FRAME_BUDGET_MS ? " warn" : "") + '"><b>' + estMs.toFixed(1) + "ms</b><span>est. render cost</span></div>" +
+          '<div class="stat"><b>' + (state.mode === "virtual" ? "On" : "Off") + "</b><span>windowing</span></div>";
+
+        var fill = el("gaugeFill");
+        fill.style.width = pct + "%";
+        fill.className = "gauge-fill" + (estMs > FRAME_BUDGET_MS * 1.5 ? " red" : estMs > FRAME_BUDGET_MS ? " amber" : "");
+        el("gaugeBudget").style.left = budgetPct + "%";
+        el("gaugeText").textContent = estMs.toFixed(1) + "ms" + (estMs > FRAME_BUDGET_MS ? " (over budget)" : "");
+      }
+
+      listview.addEventListener("scroll", function () {
+        if (state.mode === "virtual") renderWindow();
+      });
+
+      document.querySelectorAll('.seg button[data-mode]').forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll('.seg button[data-mode]').forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          state.mode = btn.getAttribute("data-mode");
+          listview.scrollTop = 0;
+          renderList();
+        };
+      });
+      document.querySelectorAll('.seg button[data-count]').forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll('.seg button[data-count]').forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          state.count = parseInt(btn.getAttribute("data-count"), 10);
+          listview.scrollTop = 0;
+          renderList();
+        };
+      });
+      el("cost").addEventListener("input", function (e) {
+        state.cost = parseFloat(e.target.value);
+        el("costVal").textContent = state.cost.toFixed(1) + "ms";
+        updateStats();
+      });
+      el("overscan").addEventListener("input", function (e) {
+        state.overscan = parseInt(e.target.value, 10);
+        el("overscanVal").textContent = state.overscan;
+        if (state.mode === "virtual") renderWindow();
+      });
+
+      el("tg").onclick = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      };
+
+      renderList();
+    </script>
+  </body>
+</html>
