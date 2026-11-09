@@ -28,6 +28,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [Firebase and GraphQL integration notes](./case-studies/firebase-graphql-integration-notes.html)
 - [Practical engineering research notes](./case-studies/engineering-notes.html)
 - [List virtualization performance in React Native](./case-studies/list-virtualization-performance.html)
+- [Optimistic updates and rollback in React Native](./case-studies/optimistic-updates-rollback.html)
 
 ## Public Demo References
 
@@ -35,6 +36,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [`public-demos/react-dashboard-architecture-demo`](./public-demos/react-dashboard-architecture-demo/README.md)
 - [`public-demos/reusable-component-system-demo`](./public-demos/reusable-component-system-demo/README.md)
 - [`public-demos/list-virtualization-performance-demo`](./public-demos/list-virtualization-performance-demo/README.md)
+- [`public-demos/optimistic-updates-rollback-demo`](./public-demos/optimistic-updates-rollback-demo/README.md)
 
 ## Contact
 

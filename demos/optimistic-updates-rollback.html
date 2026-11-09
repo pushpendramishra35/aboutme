@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Interactive optimistic-update demo by Pushpendra Mishra — toggle optimistic vs pessimistic UI on a like/comment feed, tune network latency and failure rate, and watch rollback happen when a request fails." />
+    <title>Optimistic updates &amp; rollback | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var t = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe7; --surface: #ffffff; --surface-2: #f9fbfd; --strong: #111827;
+        --text: #172033; --muted: #5b6577; --line: #dfe5ee; --accent: #0f766e;
+        --accent-dark: #0b4f4a; --accent-soft: #e3f5f2; --green: #16a34a; --amber: #b45309;
+        --red: #dc2626; --shadow: 0 24px 80px rgba(18,32,57,0.12); --on-accent: #ffffff;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+        --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+        --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --green: #34d399;
+        --amber: #fbbf24; --red: #f87171; --shadow: 0 24px 80px rgba(0,0,0,0.55); --on-accent: #04211d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+          --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+          --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --on-accent: #04211d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+      }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .back { color: var(--accent-dark); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .back:hover { text-decoration: underline; }
+      h1 { margin: 18px 0 4px; color: var(--strong); font-size: clamp(24px, 3vw, 34px); }
+      .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; max-width: 70ch; }
+      .toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line);
+        border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+      .toggle:hover { color: var(--text); border-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .stat { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--accent-dark); line-height: 1; }
+      .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .stat.warn b { color: var(--red); }
+
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+      .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
+      .ctrl { display: flex; align-items: center; gap: 10px; }
+      .ctrl label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+      .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+        padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+      .seg button.active { background: var(--accent); color: var(--on-accent); }
+      input[type="range"] { width: 130px; accent-color: var(--accent); }
+      .ctrl .val { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--accent-dark); min-width: 2.6em; }
+
+      .demo-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0; }
+      @media (max-width: 820px) { .demo-grid { grid-template-columns: 1fr; } }
+
+      .feed { padding: 16px; display: grid; gap: 10px; border-right: 1px solid var(--line); }
+      @media (max-width: 820px) { .feed { border-right: 0; border-bottom: 1px solid var(--line); } }
+      .post { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; transition: box-shadow 0.15s ease; }
+      .post.shake { animation: shake 0.4s ease; }
+      @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+      .post .avatar { width: 34px; height: 34px; border-radius: 50%; flex: none; background: var(--accent-soft); color: var(--accent-dark);
+        display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+      .post .meta { flex: 1; min-width: 0; }
+      .post .meta b { display: block; font-size: 13.5px; color: var(--text); }
+      .post .meta span { display: block; font-size: 12px; color: var(--muted); }
+      .post .actions { display: flex; align-items: center; gap: 14px; flex: none; }
+      .act-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface);
+        color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 11px; border-radius: 999px; cursor: pointer; transition: color 0.15s ease, border-color 0.15s ease; }
+      .act-btn:hover { border-color: var(--accent); }
+      .act-btn.on { color: var(--accent-dark); border-color: var(--accent); background: var(--accent-soft); }
+      .act-btn.pending { opacity: 0.72; }
+      .act-btn.failing { border-color: var(--red); }
+      .act-btn[disabled] { cursor: wait; }
+      .spinner { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.6s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+
+      .log { padding: 14px 16px; display: grid; gap: 8px; align-content: start; max-height: 332px; overflow-y: auto; }
+      .log-empty { color: var(--muted); font-size: 13px; padding: 8px 2px; }
+      .log-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
+      .log-row .tag { flex: none; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+      .log-row.pending .tag { background: var(--accent-soft); color: var(--accent-dark); }
+      .log-row.committed .tag { background: rgba(22,163,74,0.14); color: var(--green); }
+      .log-row.rolledback .tag { background: rgba(220,38,38,0.12); color: var(--red); }
+      .log-row .desc { color: var(--text); }
+      .log-row .desc small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+      .note { padding: 14px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+      .note code { font-family: "IBM Plex Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+      .foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+      .foot a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .controls { gap: 12px; }
+        .post { flex-wrap: wrap; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back" href="../index.html">&larr; Back to portfolio</a>
+        <button id="tg" class="toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+      </div>
+      <h1>Optimistic updates, visualized</h1>
+      <p class="sub">
+        Like or comment on a post and watch the UI update immediately &mdash; before the network call resolves.
+        Tune latency and failure rate below. When a request fails, the optimistic change is rolled back and
+        logged, the same mechanism behind a responsive-feeling like button, cart or chat screen in React Native.
+        No backend; the &ldquo;server&rdquo; below is a timer in your browser.
+      </p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <label>UI strategy</label>
+            <div class="seg" role="tablist" aria-label="Update strategy">
+              <button data-mode="optimistic" class="active">Optimistic</button>
+              <button data-mode="pessimistic">Pessimistic</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="latency">Network latency</label>
+            <input id="latency" type="range" min="100" max="2200" step="50" value="700" />
+            <span class="val" id="latencyVal">700ms</span>
+          </div>
+          <div class="ctrl">
+            <label for="failRate">Failure rate</label>
+            <input id="failRate" type="range" min="0" max="80" step="5" value="25" />
+            <span class="val" id="failRateVal">25%</span>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <div class="feed" id="feed"></div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="note">
+          <strong>Optimistic:</strong> the tap updates <code>count</code> and <code>liked</code> locally and the
+          button shows a small pending dot while the request is in flight; on failure the local change reverts.
+          <strong>Pessimistic:</strong> the button disables and spins; the UI only changes once the server
+          responds. Perceived latency is what the tracker below measures &mdash; the time between tap and the
+          screen looking done, which is <code>0ms</code> for a committed optimistic update and the full round trip
+          otherwise.
+        </div>
+      </div>
+
+      <p class="foot">
+        Built by Pushpendra Mishra &mdash; React Native / React engineer. Vanilla JS, one file, theme-aware.
+        Code reference: <a href="https://github.com/pushpendramishra35/aboutme/tree/main/public-demos/optimistic-updates-rollback-demo" target="_blank" rel="noopener">public-demos/optimistic-updates-rollback-demo</a>
+        &middot; <a href="../case-studies/optimistic-updates-rollback.html">read the case study &rarr;</a>
+      </p>
+    </div>
+
+    <script>
+      var state = {
+        mode: "optimistic",
+        latency: 700,
+        failRate: 25,
+        seq: 0,
+        counts: { pending: 0, committed: 0, rolledBack: 0 },
+        perceived: [] // ms felt by the user per completed op
+      };
+
+      var el = function (id) { return document.getElementById(id); };
+      var feedEl = el("feed");
+      var logEl = el("log");
+      var logEntries = [];
+
+      function names() { return ["Avery", "Jun", "Priya", "Malik", "Sofia", "Noah"]; }
+      var posts = names().map(function (n, i) {
+        return {
+          id: "p" + i,
+          initials: n.slice(0, 2).toUpperCase(),
+          title: n,
+          sub: ["Shipping the v2 onboarding flow today.", "New release is rolling out now.", "Fixed the scroll jank on Android.",
+                "Testing the New Architecture build.", "BLE reconnect is finally stable.", "Dark mode shipped 🎉"][i],
+          liked: i === 1,
+          likeCount: [12, 34, 8, 21, 5, 47][i],
+          comments: [3, 9, 1, 6, 0, 14][i],
+          likePending: false,
+          commentPending: false,
+          likeFailing: false,
+          commentFailing: false
+        };
+      });
+
+      function logEvent(kind, status, label) {
+        logEntries.unshift({ kind: kind, status: status, label: label, ts: new Date() });
+        if (logEntries.length > 30) logEntries.pop();
+        renderLog();
+      }
+
+      function timeStr(d) {
+        return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0").slice(0, 2);
+      }
+
+      function renderLog() {
+        if (!logEntries.length) {
+          logEl.innerHTML = '<div class="log-empty">Like or comment on a post to see the operation ledger here.</div>';
+          return;
+        }
+        logEl.innerHTML = logEntries.map(function (e) {
+          var cls = e.status === "pending" ? "pending" : e.status === "committed" ? "committed" : "rolledback";
+          var tagText = e.status === "pending" ? "sent" : e.status === "committed" ? "ok" : "rollback";
+          return (
+            '<div class="log-row ' + cls + '">' +
+              '<span class="tag">' + tagText + '</span>' +
+              '<span class="desc">' + e.label + '<small>' + timeStr(e.ts) + '</small></span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function updateStats() {
+        var avg = state.perceived.length
+          ? Math.round(state.perceived.reduce(function (a, b) { return a + b; }, 0) / state.perceived.length)
+          : 0;
+        el("stats").innerHTML =
+          '<div class="stat"><b>' + state.counts.pending + '</b><span>requests in flight</span></div>' +
+          '<div class="stat"><b>' + state.counts.committed + '</b><span>committed</span></div>' +
+          '<div class="stat' + (state.counts.rolledBack ? ' warn' : '') + '"><b>' + state.counts.rolledBack + '</b><span>rolled back</span></div>' +
+          '<div class="stat"><b>' + avg + 'ms</b><span>avg. perceived latency</span></div>';
+      }
+
+      function renderFeed() {
+        feedEl.innerHTML = posts.map(function (p) {
+          var likeBtn =
+            '<button class="act-btn' + (p.liked ? ' on' : '') + (p.likePending ? ' pending' : '') + (p.likeFailing ? ' failing' : '') +
+            '" data-post="' + p.id + '" data-action="like"' + (p.likePending && state.mode === "pessimistic" ? ' disabled' : '') + '>' +
+            (p.likePending && state.mode === "pessimistic" ? '<span class="spinner"></span>' : (p.liked ? '&#9829;' : '&#9825;')) +
+            ' ' + p.likeCount + (p.likePending && state.mode === "optimistic" ? '<span class="dot"></span>' : '') +
+            '</button>';
+          var commentBtn =
+            '<button class="act-btn' + (p.commentPending ? ' pending' : '') + (p.commentFailing ? ' failing' : '') +
+            '" data-post="' + p.id + '" data-action="comment"' + (p.commentPending && state.mode === "pessimistic" ? ' disabled' : '') + '>' +
+            (p.commentPending && state.mode === "pessimistic" ? '<span class="spinner"></span>' : '&#128172;') +
+            ' ' + p.comments + (p.commentPending && state.mode === "optimistic" ? '<span class="dot"></span>' : '') +
+            '</button>';
+          return (
+            '<div class="post" id="post-' + p.id + '">' +
+              '<span class="avatar">' + p.initials + '</span>' +
+              '<span class="meta"><b>' + p.title + '</b><span>' + p.sub + '</span></span>' +
+              '<span class="actions">' + likeBtn + commentBtn + '</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function shakePost(id) {
+        var node = el("post-" + id);
+        if (!node) return;
+        node.classList.remove("shake");
+        // force reflow so the animation can retrigger
+        void node.offsetWidth;
+        node.classList.add("shake");
+      }
+
+      function handleAction(postId, action) {
+        var post = posts.filter(function (p) { return p.id === postId; })[0];
+        if (!post) return;
+        var pendingKey = action === "like" ? "likePending" : "commentPending";
+        var failKey = action === "like" ? "likeFailing" : "commentFailing";
+        if (post[pendingKey]) return;
+
+        var opId = ++state.seq;
+        var willFail = Math.random() * 100 < state.failRate;
+        var latency = state.latency;
+        var started = Date.now();
+
+        var prevLiked = post.liked;
+        var prevLikeCount = post.likeCount;
+        var prevComments = post.comments;
+
+        var optimistic = state.mode === "optimistic";
+        var label = (action === "like" ? "Like" : "Comment") + " &middot; " + post.title;
+
+        if (optimistic) {
+          if (action === "like") { post.liked = !post.liked; post.likeCount += post.liked ? 1 : -1; }
+          else { post.comments += 1; }
+          state.perceived.push(0); // the screen already looks done
+        }
+
+        post[pendingKey] = true;
+        post[failKey] = false;
+        state.counts.pending++;
+        logEvent(action, "pending", label + (optimistic ? " &mdash; applied locally, request sent" : " &mdash; waiting on server"));
+        renderFeed();
+        updateStats();
+
+        setTimeout(function () {
+          post[pendingKey] = false;
+          state.counts.pending--;
+
+          if (willFail) {
+            state.counts.rolledBack++;
+            post[failKey] = true;
+            if (optimistic) {
+              // roll back the local change
+              post.liked = prevLiked;
+              post.likeCount = prevLikeCount;
+              post.comments = prevComments;
+              logEvent(action, "rolledback", label + " &mdash; request failed, change rolled back");
+              shakePost(postId);
+            } else {
+              state.perceived.push(Date.now() - started);
+              logEvent(action, "rolledback", label + " &mdash; request failed, nothing had changed yet");
+            }
+            setTimeout(function () { post[failKey] = false; renderFeed(); }, 900);
+          } else {
+            state.counts.committed++;
+            if (!optimistic) {
+              if (action === "like") { post.liked = !post.liked; post.likeCount += post.liked ? 1 : -1; }
+              else { post.comments += 1; }
+              state.perceived.push(Date.now() - started);
+            }
+            logEvent(action, "committed", label + " &mdash; confirmed by server");
+          }
+
+          renderFeed();
+          updateStats();
+        }, latency);
+      }
+
+      feedEl.addEventListener("click", function (e) {
+        var btn = e.target.closest(".act-btn");
+        if (!btn) return;
+        handleAction(btn.getAttribute("data-post"), btn.getAttribute("data-action"));
+      });
+
+      document.querySelectorAll('.seg button[data-mode]').forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll('.seg button[data-mode]').forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          state.mode = btn.getAttribute("data-mode");
+        };
+      });
+      el("latency").addEventListener("input", function (e) {
+        state.latency = parseInt(e.target.value, 10);
+        el("latencyVal").textContent = state.latency + "ms";
+      });
+      el("failRate").addEventListener("input", function (e) {
+        state.failRate = parseInt(e.target.value, 10);
+        el("failRateVal").textContent = state.failRate + "%";
+      });
+
+      el("tg").onclick = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      };
+
+      renderFeed();
+      renderLog();
+      updateStats();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra builds optimistic UI updates with safe rollback in React Native — instant like/comment/cart interactions that stay consistent when the network disagrees." />
+    <title>Optimistic Updates &amp; Rollback in React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React Native &middot; State management</p>
+      <h1>Making like, comment and cart actions feel instant without lying to the user</h1>
+      <p class="case-lead">
+        A social feed felt sluggish even though the API was fast enough. The fix wasn&rsquo;t a faster
+        backend &mdash; it was applying the user&rsquo;s action to the UI immediately and only reconciling
+        with the server afterward, with a rollback path for when the server disagrees.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          A feed screen let users like posts, add quick comments and adjust a cart quantity. Each action went
+          through a standard request/response cycle: disable the control, show a spinner, wait, update state.
+          On a good connection this was barely noticeable; on a flaky mobile connection &mdash; the normal case
+          for a lot of real usage &mdash; every tap had a visible, variable delay before anything on screen moved.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          The app wasn&rsquo;t actually slow; it was honest in a way that read as slow. Waiting for a server
+          round trip before changing a heart icon or a counter means the perceived latency of every interaction
+          is the network latency, every time, even for actions that succeed almost all of the time. The deeper
+          risk sat on the other side of the fix: once you update the UI before the server confirms anything, you
+          need a real plan for what happens when the request fails, times out, or comes back with a different
+          value than what the user tapped &mdash; otherwise &ldquo;optimistic&rdquo; just means &ldquo;eventually
+          wrong.&rdquo;
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; apply, track, reconcile, roll back</h2>
+        <ul>
+          <li><strong>Apply the change locally first.</strong> On tap, the reducer updates the local post &mdash; liked state, count, comment list &mdash; synchronously, so the screen reflects the user&rsquo;s intent in the same frame.</li>
+          <li><strong>Keep the previous value, not just a flag.</strong> Each optimistic mutation captures a snapshot of what it's changing before applying the update, so rollback is restoring known-good state rather than guessing at an inverse operation.</li>
+          <li><strong>Track pending mutations explicitly.</strong> Every optimistic change gets an id and a status (<code>pending</code> &rarr; <code>committed</code> / <code>rolled_back</code>), so the UI can show a subtle in-flight indicator and so a second tap on the same control queues or coalesces instead of racing the first request.</li>
+          <li><strong>Reconcile on the response, not just on error.</strong> A successful response can still disagree with the optimistic guess (e.g. someone else&rsquo;s like landed first); the mutation resolves to the server&rsquo;s value, not blindly to &ldquo;keep what the UI already shows.&rdquo;</li>
+          <li><strong>Make failure visible and specific.</strong> On failure, the snapshot is restored, a small toast names what happened, and for actions worth retrying (not every one is) a retry affordance is offered instead of silently dropping the attempt.</li>
+          <li><strong>Reserve pessimistic updates for actions that shouldn&rsquo;t be guessed at.</strong> Payment confirmation and irreversible destructive actions stayed request-then-update; optimism is a UX tool for low-stakes, highly-reversible actions, not a default for everything with a network call.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from working through this pattern on a representative feed screen
+          &mdash; not a specific client&rsquo;s production metrics.</em>
+        </p>
+        <ul>
+          <li>Perceived latency for like/comment actions dropped to effectively zero on a successful path &mdash; the UI no longer waited on the network to look done.</li>
+          <li>Rollback being a first-class, tested path (not an afterthought) meant raising the simulated failure rate during QA didn&rsquo;t surface any state where a like count or comment list drifted from what the server actually held.</li>
+          <li>Treating pending mutations as real state, with ids and statuses, made double-tap and rapid-toggle bugs easy to reason about instead of being a source of race-condition reports.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          Optimistic UI is a trade: you buy back perceived latency by taking on the responsibility of being
+          right eventually, not just immediately. The pattern only earns its complexity for actions that are
+          cheap to be wrong about and quick to correct visually &mdash; a like, a comment count, a quantity
+          stepper &mdash; and it needs an explicit snapshot-and-rollback path from day one, not bolted on after
+          the first bug report about a count that &ldquo;sometimes doesn&rsquo;t match.&rdquo;
+        </p>
+        <p>
+          The interactive demo below makes the mechanism visible: toggle between optimistic and pessimistic
+          strategies on the same feed, dial up latency and failure rate, and watch what rollback actually looks
+          like when a request comes back negative.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/optimistic-updates-rollback.html">Try the optimistic updates demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
