@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Interactive offline-first sync demo by Pushpendra Mishra — go offline, edit notes, watch mutations queue locally, then reconnect and watch the queue replay and resolve conflicts against the server." />
+    <title>Offline-first sync &amp; conflict resolution | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var t = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe7; --surface: #ffffff; --surface-2: #f9fbfd; --strong: #111827;
+        --text: #172033; --muted: #5b6577; --line: #dfe5ee; --accent: #0f766e;
+        --accent-dark: #0b4f4a; --accent-soft: #e3f5f2; --green: #16a34a; --amber: #b45309;
+        --red: #dc2626; --shadow: 0 24px 80px rgba(18,32,57,0.12); --on-accent: #ffffff;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+        --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+        --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --green: #34d399;
+        --amber: #fbbf24; --red: #f87171; --shadow: 0 24px 80px rgba(0,0,0,0.55); --on-accent: #04211d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+          --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+          --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --on-accent: #04211d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+      }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .back { color: var(--accent-dark); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .back:hover { text-decoration: underline; }
+      h1 { margin: 18px 0 4px; color: var(--strong); font-size: clamp(24px, 3vw, 34px); }
+      .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; max-width: 70ch; }
+      .toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line);
+        border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+      .toggle:hover { color: var(--text); border-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .stat { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--accent-dark); line-height: 1; }
+      .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .stat.warn b { color: var(--red); }
+
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+      .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
+      .ctrl { display: flex; align-items: center; gap: 10px; }
+      .ctrl label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+      .net-toggle { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface-2);
+        padding: 6px 14px 6px 6px; border-radius: 999px; cursor: pointer; user-select: none; }
+      .net-toggle .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); transition: background 0.15s ease; }
+      .net-toggle.online .dot { background: var(--green); }
+      .net-toggle b { font-size: 13px; }
+      .net-toggle small { color: var(--muted); font-weight: 500; }
+
+      .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+        padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+      .seg button.active { background: var(--accent); color: var(--on-accent); }
+      input[type="range"] { width: 120px; accent-color: var(--accent); }
+      .ctrl .val { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--accent-dark); min-width: 2.6em; }
+      .ctrl button.small { border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px;
+        font-weight: 600; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+      .ctrl button.small:hover { border-color: var(--accent); }
+      .ctrl button.small[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+      .demo-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0; }
+      @media (max-width: 860px) { .demo-grid { grid-template-columns: 1fr; } }
+
+      .notes { padding: 16px; display: grid; gap: 10px; border-right: 1px solid var(--line); align-content: start; }
+      @media (max-width: 860px) { .notes { border-right: 0; border-bottom: 1px solid var(--line); } }
+      .note-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 10px; transition: box-shadow 0.15s ease; }
+      .note-row.conflict { border-color: var(--red); }
+      .note-row.dirty { border-left: 3px solid var(--amber); }
+      .note-row textarea { flex: 1; min-width: 0; resize: none; border: 0; background: transparent; color: var(--text);
+        font: inherit; font-size: 13.5px; line-height: 1.4; padding: 0; }
+      .note-row textarea:focus { outline: none; }
+      .note-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+      .note-meta .rev { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: var(--muted); }
+      .note-badge { font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+        padding: 2px 7px; border-radius: 999px; }
+      .note-badge.synced { background: rgba(22,163,74,0.14); color: var(--green); }
+      .note-badge.queued { background: var(--accent-soft); color: var(--accent-dark); }
+      .note-badge.conflict { background: rgba(220,38,38,0.12); color: var(--red); }
+      .conflict-box { margin-top: 8px; padding: 8px 10px; background: var(--bg); border: 1px dashed var(--red); border-radius: 8px; font-size: 12px; }
+      .conflict-box .srv { color: var(--muted); display: block; margin-bottom: 6px; }
+      .conflict-actions { display: flex; gap: 8px; margin-top: 8px; }
+      .conflict-actions button { border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 11.5px;
+        font-weight: 700; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+      .conflict-actions button:hover { border-color: var(--accent); }
+      .conflict-actions button.keep-mine { color: var(--accent-dark); border-color: var(--accent); }
+
+      .side { padding: 14px 16px; display: grid; gap: 14px; align-content: start; }
+      .side h2 { margin: 0; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+      .queue { display: grid; gap: 8px; max-height: 190px; overflow-y: auto; }
+      .queue-empty, .log-empty { color: var(--muted); font-size: 13px; padding: 4px 2px; }
+      .q-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2);
+        border: 1px solid var(--line); font-size: 12px; }
+      .q-row .tag { flex: none; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 700; color: var(--accent-dark);
+        background: var(--accent-soft); padding: 2px 6px; border-radius: 999px; }
+      .log { display: grid; gap: 6px; max-height: 190px; overflow-y: auto; }
+      .log-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-radius: 8px; background: var(--surface-2);
+        border: 1px solid var(--line); font-size: 11.5px; }
+      .log-row .tag { flex: none; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.03em;
+        text-transform: uppercase; padding: 2px 6px; border-radius: 999px; }
+      .log-row.ok .tag { background: rgba(22,163,74,0.14); color: var(--green); }
+      .log-row.conflict .tag { background: rgba(220,38,38,0.12); color: var(--red); }
+      .log-row.info .tag { background: var(--accent-soft); color: var(--accent-dark); }
+      .log-row .desc { color: var(--text); }
+      .log-row .desc small { display: block; color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+
+      .note { padding: 14px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+      .note code { font-family: "IBM Plex Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+      .foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+      .foot a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .controls { gap: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back" href="../index.html">&larr; Back to portfolio</a>
+        <button id="tg" class="toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+      </div>
+      <h1>Offline-first sync, visualized</h1>
+      <p class="sub">
+        Edit the notes below, then flip the connection off and keep editing &mdash; every change queues locally
+        instead of failing. Someone else can edit the same note on the &ldquo;server&rdquo; while you&rsquo;re
+        offline. Reconnect and watch the queue replay in order, with a real conflict surfaced (not silently
+        overwritten) whenever your version and the server&rsquo;s disagree. No backend; the server is a small
+        object in memory with its own revision counter.
+      </p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <div class="net-toggle online" id="netToggle" role="switch" aria-checked="true" tabindex="0">
+              <span class="dot"></span>
+              <b id="netLabel">Online</b>
+              <small id="netSub">tap to go offline</small>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="latency">Sync latency</label>
+            <input id="latency" type="range" min="200" max="2000" step="100" value="600" />
+            <span class="val" id="latencyVal">600ms</span>
+          </div>
+          <div class="ctrl">
+            <label>Remote edits</label>
+            <div class="seg" role="tablist" aria-label="Simulate a remote collaborator editing notes">
+              <button data-remote="off" class="active">Quiet</button>
+              <button data-remote="on">Active collaborator</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <button class="small" id="addNote" type="button">+ New note</button>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <div class="notes" id="notes"></div>
+          <div class="side">
+            <div>
+              <h2>Pending mutation queue</h2>
+              <div class="queue" id="queue"></div>
+            </div>
+            <div>
+              <h2>Sync log</h2>
+              <div class="log" id="log"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="note">
+          <strong>Offline:</strong> edits write to a local store immediately and enqueue a mutation tagged with
+          the note's <code>baseRev</code> (the revision it was edited from). <strong>Reconnect:</strong> the queue
+          drains in order; the server accepts a mutation only when <code>baseRev</code> matches its current
+          revision. A mismatch means the note changed underneath you while offline &mdash; that's a real
+          conflict, surfaced for a choice (keep mine / take theirs), never auto-resolved by last-write-wins.
+        </div>
+      </div>
+
+      <p class="foot">
+        Built by Pushpendra Mishra &mdash; React Native / React engineer. Vanilla JS, one file, theme-aware.
+        Code reference: <a href="https://github.com/pushpendramishra35/aboutme/tree/main/public-demos/offline-first-sync-demo" target="_blank" rel="noopener">public-demos/offline-first-sync-demo</a>
+        &middot; <a href="../case-studies/offline-first-sync.html">read the case study &rarr;</a>
+      </p>
+    </div>
+
+    <script>
+      var state = {
+        online: true,
+        latency: 600,
+        remoteActive: false,
+        seq: 0,
+        counts: { queued: 0, synced: 0, conflicts: 0 },
+        remoteTimer: null
+      };
+
+      var el = function (id) { return document.getElementById(id); };
+      var notesEl = el("notes");
+      var queueEl = el("queue");
+      var logEl = el("log");
+      var logEntries = [];
+      var queue = []; // { id, noteId, baseRev, text, kind }
+      var draining = false;
+
+      // "Server" — the only source of truth for committed revisions.
+      var server = {
+        notes: {
+          "n1": { id: "n1", text: "Pack the field kit before the site visit.", rev: 1 },
+          "n2": { id: "n2", text: "Follow up with ops about the BLE firmware rollout.", rev: 1 },
+          "n3": { id: "n3", text: "Draft the release notes for 0.77.2.", rev: 1 }
+        }
+      };
+
+      // Local, possibly-stale copy the UI renders from.
+      var local = JSON.parse(JSON.stringify(server.notes));
+      var localMeta = {}; // noteId -> { status: 'synced'|'queued'|'conflict', baseRev, conflict: {serverText, serverRev} }
+      Object.keys(local).forEach(function (id) { localMeta[id] = { status: "synced", baseRev: local[id].rev }; });
+
+      function nextId() { return "n" + (Object.keys(local).length + 1 + state.seq++); }
+
+      function logEvent(kind, status, label) {
+        logEntries.unshift({ status: status, label: label, ts: new Date() });
+        if (logEntries.length > 24) logEntries.pop();
+        renderLog();
+      }
+
+      function timeStr(d) {
+        return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0").slice(0, 2);
+      }
+
+      function renderLog() {
+        if (!logEntries.length) {
+          logEl.innerHTML = '<div class="log-empty">Sync activity will show up here.</div>';
+          return;
+        }
+        logEl.innerHTML = logEntries.map(function (e) {
+          var tagText = e.status === "ok" ? "synced" : e.status === "conflict" ? "conflict" : "info";
+          return (
+            '<div class="log-row ' + e.status + '">' +
+              '<span class="tag">' + tagText + '</span>' +
+              '<span class="desc">' + e.label + '<small>' + timeStr(e.ts) + '</small></span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderQueue() {
+        if (!queue.length) {
+          queueEl.innerHTML = '<div class="queue-empty">No pending mutations &mdash; everything is synced.</div>';
+          return;
+        }
+        queueEl.innerHTML = queue.map(function (m) {
+          return (
+            '<div class="q-row"><span class="tag">base r' + m.baseRev + '</span>' +
+            '<span>' + (local[m.noteId] ? truncate(m.text, 44) : "(deleted)") + '</span></div>'
+          );
+        }).join("");
+      }
+
+      function truncate(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+      function updateStats() {
+        el("stats").innerHTML =
+          '<div class="stat"><b>' + queue.length + '</b><span>queued mutations</span></div>' +
+          '<div class="stat"><b>' + state.counts.synced + '</b><span>synced this session</span></div>' +
+          '<div class="stat' + (state.counts.conflicts ? ' warn' : '') + '"><b>' + state.counts.conflicts + '</b><span>conflicts surfaced</span></div>' +
+          '<div class="stat"><b>' + (state.online ? "online" : "offline") + '</b><span>connection</span></div>';
+      }
+
+      function renderNotes() {
+        var ids = Object.keys(local);
+        notesEl.innerHTML = ids.map(function (id) {
+          var note = local[id];
+          var meta = localMeta[id];
+          var cls = "note-row" + (meta.status === "conflict" ? " conflict" : "") + (meta.status === "queued" ? " dirty" : "");
+          var badge = meta.status === "synced"
+            ? '<span class="note-badge synced">synced</span>'
+            : meta.status === "queued"
+              ? '<span class="note-badge queued">queued</span>'
+              : '<span class="note-badge conflict">conflict</span>';
+          var conflictBox = "";
+          if (meta.status === "conflict" && meta.conflict) {
+            conflictBox =
+              '<div class="conflict-box">' +
+                '<span class="srv">Server now has (rev ' + meta.conflict.serverRev + '): &ldquo;' + escapeHtml(meta.conflict.serverText) + '&rdquo;</span>' +
+                '<span>Your edit was based on rev ' + meta.baseRev + ', since changed underneath you.</span>' +
+                '<div class="conflict-actions">' +
+                  '<button class="keep-mine" data-act="keep-mine" data-id="' + id + '">Keep mine</button>' +
+                  '<button data-act="take-theirs" data-id="' + id + '">Take theirs</button>' +
+                '</div>' +
+              '</div>';
+          }
+          return (
+            '<div class="' + cls + '" data-row="' + id + '">' +
+              '<textarea rows="2" data-id="' + id + '" ' + (meta.status === "conflict" ? "disabled" : "") + '>' + escapeHtml(note.text) + '</textarea>' +
+              '<div class="note-meta">' + badge + '<span class="rev">rev ' + note.rev + '</span></div>' +
+            '</div>' + (conflictBox ? '<div data-conflict-for="' + id + '">' + conflictBox + '</div>' : "")
+          );
+        }).join("");
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function enqueueEdit(noteId, text) {
+        var note = local[noteId];
+        var meta = localMeta[noteId];
+        note.text = text;
+        meta.status = "queued";
+        // Coalesce: one pending mutation per note, always carrying the freshest text and the baseRev it still has synced.
+        var existing = queue.filter(function (m) { return m.noteId === noteId; })[0];
+        if (existing) {
+          existing.text = text;
+        } else {
+          queue.push({ id: ++state.seq, noteId: noteId, baseRev: meta.baseRev, text: text, kind: "edit" });
+        }
+        logEvent("info", "info", "Edit queued locally" + (state.online ? "" : " (offline)"));
+        renderQueue();
+        updateStats();
+        if (state.online) drainQueue();
+      }
+
+      function drainQueue() {
+        if (draining || !state.online || !queue.length) return;
+        draining = true;
+        processNext();
+      }
+
+      function processNext() {
+        if (!state.online || !queue.length) { draining = false; return; }
+        var m = queue[0];
+        setTimeout(function () {
+          var srv = server.notes[m.noteId];
+          if (!srv) { queue.shift(); renderQueue(); processNext(); return; }
+
+          if (srv.rev === m.baseRev) {
+            // Fast-forward: nobody else touched it, apply and bump the revision.
+            srv.rev += 1;
+            srv.text = m.text;
+            local[m.noteId].rev = srv.rev;
+            localMeta[m.noteId] = { status: "synced", baseRev: srv.rev };
+            state.counts.synced++;
+            logEvent("ok", "ok", "Note synced to rev " + srv.rev);
+            queue.shift();
+          } else {
+            // Someone else's write landed first — surface the conflict instead of guessing.
+            state.counts.conflicts++;
+            localMeta[m.noteId] = {
+              status: "conflict",
+              baseRev: m.baseRev,
+              conflict: { serverText: srv.text, serverRev: srv.rev },
+              pendingMutation: m
+            };
+            logEvent("conflict", "conflict", "Conflict on note &mdash; server moved to rev " + srv.rev + " while offline");
+            queue.shift();
+          }
+          renderNotes();
+          renderQueue();
+          updateStats();
+          processNext();
+        }, state.latency);
+      }
+
+      function resolveConflict(noteId, choice) {
+        var meta = localMeta[noteId];
+        if (!meta || meta.status !== "conflict") return;
+        var srv = server.notes[noteId];
+        if (choice === "keep-mine") {
+          var text = meta.pendingMutation.text;
+          srv.rev += 1;
+          srv.text = text;
+          local[noteId].text = text;
+          local[noteId].rev = srv.rev;
+          logEvent("ok", "ok", "Kept local edit, re-synced as rev " + srv.rev);
+        } else {
+          local[noteId].text = srv.text;
+          local[noteId].rev = srv.rev;
+          logEvent("ok", "ok", "Took the server's version at rev " + srv.rev);
+        }
+        localMeta[noteId] = { status: "synced", baseRev: srv.rev };
+        renderNotes();
+        updateStats();
+      }
+
+      function simulateRemoteEdit() {
+        if (!state.remoteActive) return;
+        var ids = Object.keys(server.notes);
+        var id = ids[Math.floor(Math.random() * ids.length)];
+        var srv = server.notes[id];
+        srv.rev += 1;
+        srv.text = srv.text.replace(/\.$/, "") + " (updated by a teammate).";
+        logEvent("info", "info", "Remote collaborator edited a note on the server (now rev " + srv.rev + ")");
+        if (localMeta[id] && localMeta[id].status === "synced") {
+          local[id].text = srv.text;
+          local[id].rev = srv.rev;
+          renderNotes();
+        }
+      }
+
+      function scheduleRemote() {
+        clearTimeout(state.remoteTimer);
+        if (!state.remoteActive) return;
+        state.remoteTimer = setTimeout(function () {
+          simulateRemoteEdit();
+          scheduleRemote();
+        }, 2600 + Math.random() * 1800);
+      }
+
+      notesEl.addEventListener("input", function (e) {
+        var ta = e.target.closest("textarea[data-id]");
+        if (!ta) return;
+        enqueueEdit(ta.getAttribute("data-id"), ta.value);
+      });
+
+      notesEl.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        resolveConflict(btn.getAttribute("data-id"), btn.getAttribute("data-act"));
+      });
+
+      function setOnline(next) {
+        state.online = next;
+        var tgl = el("netToggle");
+        tgl.classList.toggle("online", next);
+        tgl.setAttribute("aria-checked", String(next));
+        el("netLabel").textContent = next ? "Online" : "Offline";
+        el("netSub").textContent = next ? "tap to go offline" : "tap to reconnect";
+        logEvent("info", "info", next ? "Reconnected &mdash; draining the queue" : "Went offline &mdash; edits will queue locally");
+        updateStats();
+        if (next) drainQueue();
+      }
+
+      el("netToggle").addEventListener("click", function () { setOnline(!state.online); });
+      el("netToggle").addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOnline(!state.online); }
+      });
+
+      el("latency").addEventListener("input", function (e) {
+        state.latency = parseInt(e.target.value, 10);
+        el("latencyVal").textContent = state.latency + "ms";
+      });
+
+      document.querySelectorAll('.seg button[data-remote]').forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll('.seg button[data-remote]').forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          state.remoteActive = btn.getAttribute("data-remote") === "on";
+          scheduleRemote();
+        };
+      });
+
+      el("addNote").addEventListener("click", function () {
+        var id = nextId();
+        server.notes[id] = { id: id, text: "New note &mdash; try editing offline.", rev: 1 };
+        local[id] = { id: id, text: server.notes[id].text, rev: 1 };
+        localMeta[id] = { status: "synced", baseRev: 1 };
+        renderNotes();
+      });
+
+      el("tg").onclick = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      };
+
+      renderNotes();
+      renderQueue();
+      renderLog();
+      updateStats();
+    </script>
+  </body>
+</html>

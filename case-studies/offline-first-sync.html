@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra builds offline-first sync in React Native — a local mutation queue, revision-based conflict detection, and resolution that never silently overwrites a user's work." />
+    <title>Offline-First Sync &amp; Conflict Resolution in React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React Native &middot; Offline &amp; sync</p>
+      <h1>Making an app trustworthy on a bad connection, not just functional on a good one</h1>
+      <p class="case-lead">
+        Field and warehouse users kept losing edits whenever the network dropped mid-session. The fix wasn&rsquo;t
+        a retry wrapper around the API client &mdash; it was a local mutation queue with explicit revision
+        tracking, so the app could keep working offline and tell the truth when two edits collided on reconnect.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          The app was used by field staff and warehouse operators on connections that ranged from solid Wi-Fi to
+          a single bar of signal inside a concrete building. Screens let people edit records &mdash; notes,
+          counts, statuses &mdash; that a teammate could also be editing elsewhere at roughly the same time. The
+          existing approach treated every write as request/response: if the network wasn&rsquo;t there when the
+          user hit save, the edit either failed loudly or, worse, sat in a half-submitted state the UI didn&rsquo;t
+          account for.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          Two problems were tangled together. The first was availability: users needed to keep working with no
+          connection at all, not just tolerate a slow one. The second, harder problem was correctness once they
+          reconnected: if a record changed on the server while a device was offline, naively replaying the
+          device&rsquo;s queued edit on top would silently discard whatever the other person had written. A sync
+          layer that&rsquo;s available but occasionally destroys someone&rsquo;s work is worse than one that just
+          refuses to work offline, because the failure is invisible until someone notices their change is gone.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; queue locally, version explicitly, surface the conflict</h2>
+        <ul>
+          <li><strong>Write-through to a local store first.</strong> Every edit lands in on-device storage immediately and the screen reflects it right away, online or not &mdash; the UI never blocks on connectivity to accept input.</li>
+          <li><strong>Tag each mutation with the revision it was based on.</strong> Every record carries a server-assigned revision number; a queued mutation records the <code>baseRev</code> it edited from, not just the new value, so the server can tell whether anything changed underneath it.</li>
+          <li><strong>Coalesce the queue per record.</strong> Rapid edits to the same record collapse into one pending mutation carrying the latest value and the original <code>baseRev</code>, instead of replaying every keystroke as a separate write when the connection returns.</li>
+          <li><strong>Drain the queue strictly in order on reconnect.</strong> Mutations replay FIFO against the server; each one either fast-forwards cleanly (<code>baseRev</code> still matches) or is rejected as stale, so later mutations in the queue aren&rsquo;t applied against a record left in an inconsistent state by an unresolved one ahead of them.</li>
+          <li><strong>Treat a revision mismatch as a conflict, not an error.</strong> When the server's current revision has moved past a mutation's <code>baseRev</code>, that mutation stops and the record is marked <code>conflict</code> instead of being retried or dropped.</li>
+          <li><strong>Resolve with a decision, not a heuristic.</strong> A conflicted record shows both versions and asks the user to keep theirs or take the server's; last-write-wins and three-way auto-merge were both considered and rejected for this app because the data was free-text and operational, where a wrong automatic merge is more dangerous than a short manual decision.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from working through this pattern on a representative sync screen
+          &mdash; not a specific client&rsquo;s production metrics.</em>
+        </p>
+        <ul>
+          <li>Editing kept working with the connection fully off, with no error state and no lost input &mdash; the queue is the only thing that knows the device is offline.</li>
+          <li>Conflicts went from a silent overwrite (undetectable until someone complained) to a visible, countable event with its own log entry and an explicit user decision.</li>
+          <li>Per-record coalescing kept the queue small even through long offline sessions with repeated edits to the same handful of records, instead of growing one entry per keystroke.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          Offline support isn&rsquo;t really about the network being gone &mdash; it's about admitting that time
+          passes differently for a device that's offline than for the server, and that the two will disagree
+          about the current state of a record. A revision number per record turns that disagreement into
+          something you can detect cheaply (one integer comparison) instead of something you discover from a
+          support ticket. The expensive part was never the queueing; it was deciding, up front, which kinds of
+          conflicts are safe to resolve automatically and which ones need a human, and building the UI for the
+          second case before the first offline session ever happened in production.
+        </p>
+        <p>
+          The interactive demo below makes the mechanism visible: go offline, edit notes, let a simulated
+          collaborator edit the same notes on the &ldquo;server,&rdquo; then reconnect and watch the queue drain
+          and the conflict get surfaced instead of silently resolved.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/offline-first-sync.html">Try the offline-first sync demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

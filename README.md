@@ -29,6 +29,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [Practical engineering research notes](./case-studies/engineering-notes.html)
 - [List virtualization performance in React Native](./case-studies/list-virtualization-performance.html)
 - [Optimistic updates and rollback in React Native](./case-studies/optimistic-updates-rollback.html)
+- [Offline-first sync and conflict resolution in React Native](./case-studies/offline-first-sync.html)
 
 ## Public Demo References
 
@@ -37,6 +38,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [`public-demos/reusable-component-system-demo`](./public-demos/reusable-component-system-demo/README.md)
 - [`public-demos/list-virtualization-performance-demo`](./public-demos/list-virtualization-performance-demo/README.md)
 - [`public-demos/optimistic-updates-rollback-demo`](./public-demos/optimistic-updates-rollback-demo/README.md)
+- [`public-demos/offline-first-sync-demo`](./public-demos/offline-first-sync-demo/README.md)
 
 ## Contact
 
