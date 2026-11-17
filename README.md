@@ -4,7 +4,7 @@ Public portfolio and proof-of-work repository for React Native, ReactJS, TypeScr
 
 - Live site: [pushpendramishra35.github.io/aboutme](https://pushpendramishra35.github.io/aboutme/)
 - Email: [pushpendramishra35@gmail.com](mailto:pushpendramishra35@gmail.com)
-- LinkedIn: [pushpendra-mishra-53b133b3](https://www.linkedin.com/in/pushpendra-mishra-53b133b3/)
+- LinkedIn: [pushpendramishradev](https://www.linkedin.com/in/pushpendramishradev/)
 - GitHub profile: [pushpendramishra35](https://github.com/pushpendramishra35)
 
 ## About This Repository
@@ -45,4 +45,4 @@ This repository holds the public portfolio site, supporting case studies, and pu
 For remote full-time, contract, or product engineering opportunities, use:
 
 - Email: [pushpendramishra35@gmail.com](mailto:pushpendramishra35@gmail.com)
-- LinkedIn: [pushpendra-mishra-53b133b3](https://www.linkedin.com/in/pushpendra-mishra-53b133b3/)
+- LinkedIn: [pushpendramishradev](https://www.linkedin.com/in/pushpendramishradev/)

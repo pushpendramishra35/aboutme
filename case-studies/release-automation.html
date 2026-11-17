@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra took mobile release turnaround from 2 days to 2 hours by automating builds, code signing and App Store / Google Play uploads with Fastlane on CI, with phased rollouts." />
+    <title>Release Turnaround: 2 Days to 2 Hours | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">Case study / 07 · Release engineering</p>
+      <h1>Taking release turnaround from 2 days to 2 hours</h1>
+      <p class="case-lead">
+        Shipping a mobile release used to eat two days of someone's time. Automating it with Fastlane brought that
+        down to about two hours, and made releases boring in the good way.
+      </p>
+
+      <div class="diagram diagram-flow" role="img" aria-label="Flow: merge, CI build, code signing, store upload, phased rollout, monitor">
+        <span class="chip">merge</span>
+        <span class="chip">CI build</span>
+        <span class="chip">code signing</span>
+        <span class="chip">store upload</span>
+        <span class="chip">phased rollout</span>
+        <span class="chip strong">monitor</span>
+      </div>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>Every release meant building for iOS and Android, sorting out signing, uploading to App Store Connect and the Google Play Console, and walking it through review. Done by hand, it took around two days, it depended on one person's machine, and small mistakes in signing or versioning kept slipping in.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach</h2>
+        <ul>
+          <li><strong>Fastlane for the repetitive parts.</strong> Builds, code signing and store uploads for both platforms run as Fastlane lanes instead of a checklist on someone's desk.</li>
+          <li><strong>Run it on CI.</strong> The lanes run on CI (I have used Jenkins, Bitrise and GitHub Actions for this), so a release no longer depends on one laptop.</li>
+          <li><strong>Roll out in stages.</strong> Phased and staged rollouts on the App Store and Google Play, so a bad build reaches a small share of users before everyone.</li>
+          <li><strong>Gate it with standards.</strong> Code review and pre-release checks decide what goes in, so speed does not come at the cost of quality.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Result</h2>
+        <ul>
+          <li>Release turnaround cut from 2 days to about 2 hours.</li>
+          <li>Signing and store uploads repeatable on CI for iOS and Android.</li>
+          <li>Phased rollouts as the default, with crash monitoring watching each stage.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>The real win is not the hours saved on one release. When shipping is cheap, teams ship smaller changes more often, and smaller changes are much easier to roll back.</p>
+      </section>
+    </main>
+  </body>
+</html>

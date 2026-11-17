@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Payments work by Pushpendra Mishra across hospitality, health insurance and banking apps: Razorpay in Treebo's booking flow, Stripe and NetSuite billing for Level Health, and Apple Pay and Google Pay in mobile apps." />
+    <title>Payments in Mobile and Web Apps | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">Case study / 10 · Payments</p>
+      <h1>Payments across Razorpay, Stripe, Apple Pay and Google Pay</h1>
+      <p class="case-lead">
+        Money is where an app's mistakes cost the most. I have built payment flows in hotel booking, health
+        insurance, banking and commerce apps, on four different payment rails.
+      </p>
+
+      <div class="layers" role="img" aria-label="Payment work by product">
+        <div class="layer"><span class="layer-name">Hospitality</span><span class="layer-detail">Treebo booking app · Razorpay · dynamic pricing · cancellation policies · group reservations</span></div>
+        <div class="layer"><span class="layer-name">Health insurance</span><span class="layer-detail">Level Health · Stripe + NetSuite · premium invoicing, payment tracking, reconciliation</span></div>
+        <div class="layer"><span class="layer-name">Wallets</span><span class="layer-detail">Apple Pay · Google Pay in mobile apps</span></div>
+      </div>
+
+      <section class="case-section">
+        <h2>Booking payments at Treebo</h2>
+        <p>Treebo's guest app takes Razorpay payments inside a booking flow that also handles loyalty, meal add-ons, dynamic pricing, real-time availability, cancellation policies and single or group reservations. The payment step has to agree with all of that: the price someone sees is the price they pay, and a cancellation follows the policy they booked under.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Premium billing at Level Health</h2>
+        <p>For Level Health I automated premium invoicing, payment tracking and reconciliation across Stripe and NetSuite, so finance did not have to match payments to invoices by hand.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Wallets</h2>
+        <p>I have also integrated Apple Pay and Google Pay, which take most of the typing out of checkout on a phone.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <ul>
+          <li>The server is the source of truth for prices and payment state; the app shows it, it does not decide it.</li>
+          <li>Every failure path (declined, timed out, app killed mid-payment) needs a screen, because people will hit all of them.</li>
+          <li>Reconciliation is part of the feature. If finance cannot match a payment, it is not done.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

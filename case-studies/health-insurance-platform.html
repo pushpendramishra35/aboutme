@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra built Level Health's health insurance platform on React and React Native with one shared component library, Oracle Health Insurance APIs, Stripe and NetSuite billing, and Auth0 for a HIPAA-regulated product." />
+    <title>Health Insurance Platform on Web and iOS | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">Case study / 04 · Health insurance · Web + mobile</p>
+      <h1>A health insurance platform on web and iOS, built on one component library</h1>
+      <p class="case-lead">
+        Level Health needed policy management, claims and benefits on the web and on iPhone, backed by Oracle
+        Health Insurance and a billing flow across Stripe and NetSuite, all inside a HIPAA-regulated product.
+      </p>
+
+      <div class="layers" role="img" aria-label="Platform layers: shared UI, insurance data, billing and identity">
+        <div class="layer"><span class="layer-name">Shared UI</span><span class="layer-detail">React web + React Native · one component library</span></div>
+        <div class="layer"><span class="layer-name">Insurance data</span><span class="layer-detail">Oracle Health Insurance APIs · REST APIs designed with the backend team</span></div>
+        <div class="layer"><span class="layer-name">Billing</span><span class="layer-detail">Stripe · NetSuite · invoicing, payment tracking, reconciliation</span></div>
+        <div class="layer"><span class="layer-name">Identity</span><span class="layer-detail">Auth0 · OAuth 2.0 / OIDC</span></div>
+      </div>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>Members had to manage their policies, submit claims and check their benefits, and they expected the same experience whether they were on a laptop or on the iOS app. The product is live on the App Store as <a href="https://apps.apple.com/ie/app/6502945037" target="_blank" rel="noopener">Level Health</a>.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>Two front ends drift apart quickly when they are built separately: the same claim form ends up with two sets of validation, two layouts and two sets of bugs. On top of that, the policy and claims data lived in Oracle Health Insurance, premiums were billed through Stripe and recorded in NetSuite, and the whole thing sat under HIPAA, so identity and data handling had to be right from day one.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach</h2>
+        <ul>
+          <li><strong>One component library for both platforms.</strong> React on the web and React Native on iOS shared the same components, so policy, claims and benefits screens behaved the same everywhere and a fix landed once.</li>
+          <li><strong>Insurance data through Oracle.</strong> I integrated the Oracle Health Insurance APIs for policy data, claims processing and benefit calculations, and designed the REST APIs the apps used together with the backend team.</li>
+          <li><strong>Billing without manual work.</strong> Premium invoicing, payment tracking and reconciliation were automated across Stripe and NetSuite instead of being matched up by hand.</li>
+          <li><strong>Identity for a regulated product.</strong> Auth0 with OAuth 2.0 / OIDC handled sign-in and sessions for a HIPAA-regulated product.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Result</h2>
+        <ul>
+          <li>Policy management, claims and benefits shipped on the web and on iOS from one shared component library.</li>
+          <li>Premium billing and reconciliation automated end to end across Stripe and NetSuite.</li>
+          <li>Standards-based identity (OAuth 2.0 / OIDC) in place for a HIPAA-regulated product.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>Sharing components across web and mobile pays off most on the boring screens: forms, validation and error states. That is where two separate codebases quietly diverge, and where members notice it.</p>
+      </section>
+    </main>
+  </body>
+</html>

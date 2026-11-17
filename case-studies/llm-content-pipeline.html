@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra built an LLM-driven pipeline that handles research, script generation and video production for a YouTube content workflow and runs unattended, with prompt design, output validation, orchestration and failure recovery." />
+    <title>An LLM Pipeline That Runs Unattended | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">Case study / 08 · AI · LLM pipeline</p>
+      <h1>An LLM pipeline that researches, writes and produces video on its own</h1>
+      <p class="case-lead">
+        I built a multi-stage pipeline on LLM APIs that handles research, script generation and video production
+        for a YouTube content workflow, and runs without anyone watching it.
+      </p>
+
+      <div class="diagram diagram-flow" role="img" aria-label="Flow: research, script, validate, produce video, recover on failure, publish-ready">
+        <span class="chip">research</span>
+        <span class="chip">script</span>
+        <span class="chip">validate output</span>
+        <span class="chip">produce video</span>
+        <span class="chip">recover on failure</span>
+        <span class="chip strong">ready</span>
+      </div>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>Getting an LLM to produce one good answer is easy. Getting a chain of LLM steps to produce usable output every time, with nobody checking each step, is not. One bad step early on quietly ruins everything after it.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach</h2>
+        <ul>
+          <li><strong>Prompts designed per stage.</strong> Research, scripting and production each get their own prompt and their own expected output, instead of one giant prompt doing everything.</li>
+          <li><strong>Validate before moving on.</strong> Every stage's output is checked before the next stage starts, so bad output is caught where it happens.</li>
+          <li><strong>Orchestration.</strong> The stages run as one workflow with clear hand-offs between them.</li>
+          <li><strong>Failure recovery.</strong> When a step fails, the pipeline recovers on its own instead of stopping and waiting for a person.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Result</h2>
+        <ul>
+          <li>The full research-to-video workflow runs unattended.</li>
+          <li>Bad output is caught at the stage that produced it, not at the end.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Where this shows up in product work</h2>
+        <p>The same habits carry over to AI features inside apps: streaming LLM responses in React and React Native screens, agents that call tools and MCP servers, and output checks before anything reaches a user. Day to day I work with Claude Code, Codex, Cursor and GitHub Copilot, and the review and test bar stays the same as for code I write by hand. More on that in <a href="ai-augmented-workflow.html">how I engineer with AI</a>.</p>
+      </section>
+    </main>
+  </body>
+</html>

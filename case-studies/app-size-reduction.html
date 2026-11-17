@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra cut a production React Native app from 89 MB to 76 MB (15%) without removing a feature, by dropping unused native architectures, optimizing images and loading heavy screens lazily." />
+    <title>App Size: 89 MB to 76 MB | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">Case study / 06 · Performance · App size</p>
+      <h1>Taking a production app from 89 MB to 76 MB without cutting a feature</h1>
+      <p class="case-lead">
+        Treebo's guest app had grown heavier with every upgrade. Most of that weight was leftovers, not features,
+        so the job was finding it and taking it out safely.
+      </p>
+
+      <div class="cs-result">
+        <div><strong>89 MB</strong><span>before</span></div>
+        <div><strong>76 MB</strong><span>after</span></div>
+        <div><strong>&minus;15%</strong><span>app size</span></div>
+      </div>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>A hotel booking app lives or dies on the install and the first open. A big download puts people off on slow connections and low-storage phones, and a slow cold start costs bookings.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>Years of React Native upgrades had left native binaries for CPU architectures the app did not need, plus bundled images that had never been optimized. Startup also paid for screens most people never opened on launch.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach</h2>
+        <ul>
+          <li><strong>Drop what no device needs.</strong> Removed the unused native architectures from the build.</li>
+          <li><strong>Optimize bundled images.</strong> Recompressed and cleaned up the images shipped inside the app.</li>
+          <li><strong>Hermes as part of the New Architecture work.</strong> The upgrade to 0.77.2 brought Hermes along with Fabric and TurboModules.</li>
+          <li><strong>Pay for screens only when they are used.</strong> Lazy loading and dynamic routing kept heavy screens out of startup, and error boundaries stopped one failing screen from taking down the app.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Result</h2>
+        <ul>
+          <li>App size down from 89 MB to 76 MB, a 15% cut.</li>
+          <li>No feature removed to get there.</li>
+          <li>Faster, sturdier startup from lazy loading, dynamic routing and error boundaries.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>Before arguing about which feature to cut, look at what the build is carrying that nobody asked for. Size work is mostly housekeeping, and it is cheap compared with what it saves.</p>
+      </section>
+    </main>
+  </body>
+</html>

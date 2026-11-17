@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra led five developers on a React Native app that operates a Bluetooth-connected hardware device, with BLE reconnect success above 99% in the field and Firebase multi-device sync." />
+    <title>Running a Bluetooth Device from React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">Case study / 05 · Connected hardware · BLE</p>
+      <h1>Running a Bluetooth device from a React Native app, with reconnects above 99%</h1>
+      <p class="case-lead">
+        At Babyation I led five developers on the React Native app people use to operate a Bluetooth-connected
+        hardware device. The hard part was not the first connection. It was keeping the link alive in real life.
+      </p>
+
+      <div class="diagram diagram-flow" role="img" aria-label="Flow: pair, connect, connection-state callback, re-subscribe with bounded retry, session control, sync">
+        <span class="chip">pair</span>
+        <span class="chip">connect</span>
+        <span class="chip">connection-state callback</span>
+        <span class="chip">re-subscribe + bounded retry</span>
+        <span class="chip">session control</span>
+        <span class="chip strong">sync</span>
+      </div>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>The device is controlled from the phone: pair it, start and manage a session remotely, and see guidance tailored to the person using it. People also use more than one phone or tablet, so the data had to follow them.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>The link kept dropping when the app went to the background. Re-subscription to the device was tied to a component mounting, so when the UI went away, so did the subscription, and the hardware and the app quietly fell out of step.</p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach</h2>
+        <ul>
+          <li><strong>Follow the hardware, not the UI.</strong> Re-subscription moved onto the BLE connection-state callback, with a bounded retry, so the app reacts to what the device is doing rather than to which screen is open.</li>
+          <li><strong>Stable pairing and remote control.</strong> Pairing and remote session control were built to survive backgrounding and flaky radio conditions.</li>
+          <li><strong>Data that follows the person.</strong> Firebase kept sessions in sync across devices, and GraphQL served the personalized guidance.</li>
+          <li><strong>Privacy by default.</strong> The app handles sensitive personal data, so storage and sync were designed with that in mind.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Result</h2>
+        <ul>
+          <li>Reconnect success in the field went from flaky to consistently above 99%.</li>
+          <li>Stable pairing and remote session control from the app.</li>
+          <li>Sessions synced across a person's devices through Firebase.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>Bind a hardware lifecycle to the hardware's own state. Anything tied to the UI lifecycle will break the first time someone locks their phone.</p>
+      </section>
+    </main>
+  </body>
+</html>
