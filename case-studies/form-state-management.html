@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra structures form state in React and React Native — field lifecycle, async validation without races, and submit gating that survives real network conditions." />
+    <title>Form State Management in React &amp; React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React Native &middot; React &middot; State management</p>
+      <h1>Form state that stays correct under slow networks and fast typing</h1>
+      <p class="case-lead">
+        A signup form with one async-validated field (username availability) kept producing stale error
+        states &mdash; a field would show &ldquo;available&rdquo; after the user had already typed something
+        else. The fix was treating field state as a small explicit machine instead of a bag of booleans.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          The form itself was simple: username, email, password, a short bio. Most of the validation was
+          synchronous &mdash; format checks that run instantly against the current value. Username was the
+          exception: availability had to be checked against the server, which meant every keystroke could, in
+          principle, kick off a request, and those requests didn&rsquo;t all come back in the order they were
+          sent.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          Early versions tracked each field with little more than <code>value</code> and <code>error</code>.
+          That was enough until the async check landed: a user would type <code>jun</code>, pause long enough
+          to fire the availability request, then keep typing to <code>jun_dev</code> before the first response
+          returned. If that stale response resolved after the newer one, it could overwrite a correct
+          &ldquo;taken&rdquo; with an incorrect &ldquo;available&rdquo; for a username the user had already
+          changed. A second, quieter problem: the submit button&rsquo;s enabled state was computed from
+          &ldquo;are there any visible errors,&rdquo; which doesn&rsquo;t distinguish a field that&rsquo;s
+          actually valid from one that simply hasn&rsquo;t been validated yet &mdash; so a fast submitter could
+          beat validation entirely.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; a small state machine per field, not a flag</h2>
+        <ul>
+          <li><strong>Separate lifecycle from validity.</strong> Each field tracks <code>touched</code> (has it been blurred) and <code>dirty</code> (does its value differ from the initial one) independently from its validation <code>status</code> (<code>pristine</code> / <code>validating</code> / <code>valid</code> / <code>invalid</code>), so the UI can decide, say, not to show an error on a field the user hasn&rsquo;t left yet.</li>
+          <li><strong>Sequence async checks and discard stale ones.</strong> Every validation request for a field carries an incrementing sequence number; when a response comes back, it's only applied if its sequence still matches the field's latest &mdash; a response for an older value is silently dropped instead of overwriting newer state.</li>
+          <li><strong>Make submit read validity, not &ldquo;absence of visible errors.&rdquo;</strong> The submit gate requires every required field to be explicitly <code>valid</code> (not merely not-yet-flagged-invalid) and checks a separate <code>submitting</code> flag, so a fast double-click can't fire two submissions and a not-yet-validated field can't sneak through.</li>
+          <li><strong>Treat the async field's &ldquo;in-flight&rdquo; state as first-class.</strong> <code>validating</code> gets its own UI (a spinner, a disabled submit) rather than being lumped into either valid or invalid, which also made it obvious in testing when a slow network left the form stuck longer than expected.</li>
+          <li><strong>Preserve form state on submit failure.</strong> A failed submit resets the <code>submitting</code> flag and shows the error, but never clears field values &mdash; the cost of a transient failure shouldn&rsquo;t be retyping a password.</li>
+          <li><strong>Keep optional fields out of the gate.</strong> The bio field validates its own constraint (length) but never blocks submit on &ldquo;untouched&rdquo; or &ldquo;empty,&rdquo; which is a different rule from the required fields and worth encoding explicitly rather than special-casing in the submit handler.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from working through this pattern on a representative signup
+          flow &mdash; not a specific client&rsquo;s production metrics.</em>
+        </p>
+        <ul>
+          <li>The stale-response bug (an old availability check overwriting a newer one) stopped reproducing once responses carried and checked a sequence number, including when QA deliberately throttled the network to make races likely.</li>
+          <li>Separating lifecycle from validity meant the error-display logic needed far fewer special cases &mdash; most of the &ldquo;don't show an error yet&rdquo; bugs were really &ldquo;touched is being used as a proxy for validity.&rdquo;</li>
+          <li>Because <code>submitting</code> is explicit, the submit button couldn&rsquo;t double-fire under rapid taps, which had shown up before as duplicate account-creation attempts.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          Most form bugs aren&rsquo;t validation-rule bugs; they're state-shape bugs. A field has more than one
+          axis of state &mdash; has it been interacted with, does it differ from its initial value, is it
+          currently being checked, is it actually valid &mdash; and collapsing those into a single error string
+          is what makes async validation feel fragile. The fix isn&rsquo;t a bigger form library; it&rsquo;s
+          being honest about how many states a field can be in and sequencing the async ones so a slow response
+          can never land after a faster, newer one.
+        </p>
+        <p>
+          The interactive demo below exposes that machine directly: watch a field move through pristine,
+          touched, dirty, validating, valid and invalid, dial up the async check's latency, and try to beat the
+          submit gate with partial input.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/form-state-management.html">Try the form state demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
