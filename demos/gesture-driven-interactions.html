@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Interactive gesture demo by Pushpendra Mishra — swipe-to-delete with distance + velocity commit decisions, and drag-to-reorder with live sibling shifting, built with pointer events to mirror a React Native gesture-handler + Reanimated implementation." />
+    <title>Gesture-driven interactions, visualized | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var t = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe7; --surface: #ffffff; --surface-2: #f9fbfd; --strong: #111827;
+        --text: #172033; --muted: #5b6577; --line: #dfe5ee; --accent: #0f766e;
+        --accent-dark: #0b4f4a; --accent-soft: #e3f5f2; --green: #16a34a; --amber: #b45309;
+        --red: #dc2626; --shadow: 0 24px 80px rgba(18,32,57,0.12); --on-accent: #ffffff;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+        --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+        --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --green: #34d399;
+        --amber: #fbbf24; --red: #f87171; --shadow: 0 24px 80px rgba(0,0,0,0.55); --on-accent: #04211d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+          --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+          --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --on-accent: #04211d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+        touch-action: manipulation;
+      }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .back { color: var(--accent-dark); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .back:hover { text-decoration: underline; }
+      h1 { margin: 18px 0 4px; color: var(--strong); font-size: clamp(24px, 3vw, 34px); }
+      .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; max-width: 72ch; }
+      .toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line);
+        border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+      .toggle:hover { color: var(--text); border-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .stat { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--accent-dark); line-height: 1; }
+      .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .stat.warn b { color: var(--red); }
+
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+      .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
+      .ctrl { display: flex; align-items: center; gap: 10px; }
+      .ctrl label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+      .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+        padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+      .seg button.active { background: var(--accent); color: var(--on-accent); }
+      input[type="range"] { width: 130px; accent-color: var(--accent); }
+      .ctrl .val { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--accent-dark); min-width: 2.6em; }
+      .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+      .switch input { width: 34px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+      .demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0; }
+      @media (max-width: 860px) { .demo-grid { grid-template-columns: 1fr; } }
+
+      .lists-col { padding: 20px; display: grid; gap: 26px; border-right: 1px solid var(--line); }
+      @media (max-width: 860px) { .lists-col { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+      .list-block h2 { margin: 0 0 4px; font-size: 15px; color: var(--strong); }
+      .list-block .hint { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+
+      /* ---- swipe list ---- */
+      .swipe-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+      .swipe-row { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+      .swipe-row.removing { transition: max-height 0.22s ease, opacity 0.22s ease, margin 0.22s ease; }
+      .swipe-bg {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end;
+        padding: 0 18px; background: var(--red); color: #fff; font-weight: 700; font-size: 13px; gap: 8px;
+      }
+      .swipe-fg {
+        position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 13px 14px; background: var(--surface-2); cursor: grab; user-select: none; touch-action: pan-y;
+        will-change: transform;
+      }
+      .swipe-fg.dragging { cursor: grabbing; transition: none !important; }
+      .swipe-fg .title { font-weight: 600; font-size: 13.5px; color: var(--text); }
+      .swipe-fg .meta { font-size: 11.5px; color: var(--muted); }
+
+      /* ---- reorder list ---- */
+      .reorder-list { position: relative; display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+      .reorder-row {
+        display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 10px; will-change: transform;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+      .reorder-row.dragging { transition: none !important; box-shadow: var(--shadow); z-index: 5; border-color: var(--accent); }
+      .reorder-row .handle {
+        flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px;
+        color: var(--muted); cursor: grab; touch-action: none; font-size: 15px; letter-spacing: 2px;
+      }
+      .reorder-row .handle:active { cursor: grabbing; }
+      .reorder-row .rank {
+        flex: none; width: 22px; text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 12px;
+        color: var(--accent-dark); font-weight: 700;
+      }
+      .reorder-row .label { font-size: 13.5px; font-weight: 600; color: var(--text); flex: 1; }
+      .reorder-row .pri { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; text-transform: uppercase;
+        letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
+
+      .empty-row { padding: 16px 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; text-align: center; }
+      button.ghost-sm { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px;
+        font-weight: 600; padding: 7px 11px; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+      button.ghost-sm:hover { color: var(--text); border-color: var(--accent); }
+
+      .log { padding: 16px; display: grid; gap: 8px; align-content: start; max-height: 560px; overflow-y: auto; }
+      .log-empty { color: var(--muted); font-size: 13px; padding: 8px 2px; }
+      .log-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
+      .log-row .tag { flex: none; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+      .log-row.info .tag { background: var(--surface); color: var(--muted); }
+      .log-row.drag .tag { background: var(--accent-soft); color: var(--accent-dark); }
+      .log-row.commit .tag { background: rgba(22,163,74,0.14); color: var(--green); }
+      .log-row.cancel .tag { background: rgba(220,38,38,0.12); color: var(--red); }
+      .log-row .desc { color: var(--text); }
+      .log-row .desc small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+      .note { padding: 14px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+      .note code { font-family: "IBM Plex Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+      .foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+      .foot a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .controls { gap: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back" href="../index.html">&larr; Back to portfolio</a>
+        <button id="tg" class="toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+      </div>
+      <h1>Gesture-driven interactions, live</h1>
+      <p class="sub">
+        Swipe a row to the left to reveal delete &mdash; release past the threshold, or flick it fast, and it
+        commits; let go early and it snaps back. Drag the handle on the priority list to reorder &mdash;
+        siblings shift live to preview the drop, and the array only updates on release, so letting go outside
+        the list (or pressing Escape) cleanly reverts. Pointer Events drive both, mirroring the distance +
+        velocity commit logic and UI-thread-first mindset of a React Native gesture-handler + Reanimated setup.
+      </p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <label for="threshold">Swipe commit threshold</label>
+            <input id="threshold" type="range" min="20" max="70" step="5" value="40" />
+            <span class="val" id="thresholdVal">40%</span>
+          </div>
+          <div class="ctrl">
+            <label class="switch"><input id="velocityCommit" type="checkbox" checked /> Flick commits under threshold</label>
+          </div>
+          <div class="ctrl">
+            <label class="switch"><input id="reducedMotion" type="checkbox" /> Reduced motion (instant snap)</label>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <div class="lists-col">
+            <div class="list-block">
+              <h2>Swipe to delete</h2>
+              <p class="hint">Drag a row left with mouse or touch. Distance past the threshold OR a fast flick commits the delete.</p>
+              <ul class="swipe-list" id="swipeList"></ul>
+              <button class="ghost-sm" id="restoreBtn" type="button">Restore all notifications</button>
+            </div>
+            <div class="list-block">
+              <h2>Drag to reorder</h2>
+              <p class="hint">Press and hold a handle, then drag up or down. Other rows shift to show the drop slot before you let go.</p>
+              <ul class="reorder-list" id="reorderList"></ul>
+            </div>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="note">
+          <strong>Commit vs. cancel:</strong> the swipe gesture decides on release using two signals &mdash;
+          how far the row moved relative to its width, and how fast it was moving when the pointer lifted.
+          That second signal is why a short, fast flick can commit even under the distance threshold, the same
+          way iOS Mail's swipe-to-delete behaves. <strong>Preview vs. commit:</strong> the reorder list's visual
+          shift during drag is just a transform on each row; the underlying order array is only mutated once,
+          on pointer release, which is what makes an abandoned drag (Escape key, or releasing outside the list)
+          a clean revert instead of a half-applied state.
+        </div>
+      </div>
+
+      <p class="foot">
+        Built by Pushpendra Mishra &mdash; React Native / React engineer. Vanilla JS, Pointer Events, one file,
+        theme-aware. Code reference:
+        <a href="https://github.com/pushpendramishra35/aboutme/tree/main/public-demos/gesture-driven-interactions-demo" target="_blank" rel="noopener">public-demos/gesture-driven-interactions-demo</a>
+        &middot; <a href="../case-studies/gesture-driven-interactions.html">read the case study &rarr;</a>
+      </p>
+    </div>
+
+    <script>
+      var el = function (id) { return document.getElementById(id); };
+      var logEl = el("log");
+      var logEntries = [];
+      var counts = { deleted: 0, reordered: 0, cancelled: 0 };
+
+      var settings = {
+        thresholdPct: 40,
+        velocityCommit: true,
+        reducedMotion: false,
+        velocityCommitPxMs: 0.6
+      };
+
+      function logEvent(kind, label) {
+        logEntries.unshift({ kind: kind, label: label, ts: new Date() });
+        if (logEntries.length > 50) logEntries.pop();
+        renderLog();
+      }
+      function timeStr(d) {
+        return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0").slice(0, 2);
+      }
+      function renderLog() {
+        if (!logEntries.length) {
+          logEl.innerHTML = '<div class="log-empty">Swipe a row or drag the reorder handle to see gesture events here.</div>';
+          return;
+        }
+        logEl.innerHTML = logEntries.map(function (e) {
+          return '<div class="log-row ' + e.kind + '"><span class="tag">' + e.kind + '</span>' +
+            '<span class="desc">' + e.label + '<small>' + timeStr(e.ts) + '</small></span></div>';
+        }).join("");
+      }
+
+      function updateStats() {
+        var remaining = notifications.length;
+        el("stats").innerHTML =
+          '<div class="stat"><b>' + remaining + '</b><span>notifications left</span></div>' +
+          '<div class="stat"><b>' + counts.deleted + '</b><span>swipes committed</span></div>' +
+          '<div class="stat"><b>' + counts.reordered + '</b><span>reorders completed</span></div>' +
+          '<div class="stat' + (counts.cancelled ? ' warn' : '') + '"><b>' + counts.cancelled + '</b><span>gestures cancelled</span></div>';
+      }
+
+      /* ================= Swipe to delete ================= */
+      var allNotifications = [
+        { id: "n1", title: "Build #214 passed", meta: "CI · 2 min ago" },
+        { id: "n2", title: "New comment on PR #58", meta: "GitHub · 11 min ago" },
+        { id: "n3", title: "Crash rate alert cleared", meta: "Crashlytics · 1h ago" },
+        { id: "n4", title: "Release 2.3.0 submitted", meta: "Fastlane · 3h ago" },
+        { id: "n5", title: "Design review requested", meta: "Figma · Yesterday" }
+      ];
+      var notifications = allNotifications.slice();
+      var swipeListEl = el("swipeList");
+
+      function renderSwipeList() {
+        if (!notifications.length) {
+          swipeListEl.innerHTML = '<div class="empty-row">All caught up &mdash; nothing left to swipe.</div>';
+          return;
+        }
+        swipeListEl.innerHTML = notifications.map(function (n) {
+          return (
+            '<li class="swipe-row" data-id="' + n.id + '">' +
+              '<div class="swipe-bg">Delete &rarr;</div>' +
+              '<div class="swipe-fg" data-id="' + n.id + '">' +
+                '<div><span class="title">' + n.title + '</span><br><span class="meta">' + n.meta + '</span></div>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join("");
+        bindSwipeRows();
+      }
+
+      function bindSwipeRows() {
+        swipeListEl.querySelectorAll(".swipe-fg").forEach(function (fg) {
+          var row = fg.closest(".swipe-row");
+          var id = fg.getAttribute("data-id");
+          var dragging = false, startX = 0, dx = 0, lastX = 0, lastT = 0, velocity = 0;
+
+          fg.addEventListener("pointerdown", function (e) {
+            dragging = true; startX = e.clientX; dx = 0; lastX = e.clientX; lastT = performance.now(); velocity = 0;
+            fg.classList.add("dragging");
+            try { fg.setPointerCapture(e.pointerId); } catch (err) {}
+            logEvent("drag", "<b>" + id + "</b> &mdash; swipe started");
+          });
+          fg.addEventListener("pointermove", function (e) {
+            if (!dragging) return;
+            dx = Math.min(0, e.clientX - startX);
+            var now = performance.now();
+            var dt = Math.max(1, now - lastT);
+            velocity = (e.clientX - lastX) / dt; // negative = moving left
+            lastX = e.clientX; lastT = now;
+            fg.style.transform = "translateX(" + dx + "px)";
+          });
+          function end(e) {
+            if (!dragging) return;
+            dragging = false;
+            fg.classList.remove("dragging");
+            try { fg.releasePointerCapture(e.pointerId); } catch (err) {}
+            var width = row.offsetWidth;
+            var pct = Math.abs(dx) / width * 100;
+            var fastFlick = settings.velocityCommit && velocity < -settings.velocityCommitPxMs;
+            var commit = pct >= settings.thresholdPct || fastFlick;
+
+            if (commit) {
+              var dur = settings.reducedMotion ? 0 : 220;
+              fg.style.transition = dur ? "transform " + dur + "ms ease" : "none";
+              fg.style.transform = "translateX(-100%)";
+              row.classList.add("removing");
+              row.style.maxHeight = row.offsetHeight + "px";
+              requestAnimationFrame(function () {
+                row.style.maxHeight = "0px";
+                row.style.opacity = "0";
+                row.style.marginBottom = "0px";
+              });
+              counts.deleted++;
+              notifications = notifications.filter(function (n) { return n.id !== id; });
+              logEvent("commit", "<b>" + id + "</b> &mdash; deleted (" + pct.toFixed(0) + "% swiped" + (fastFlick ? ", flick" : "") + ")");
+              setTimeout(function () { renderSwipeList(); updateStats(); }, dur + 40);
+            } else {
+              var dur2 = settings.reducedMotion ? 0 : 180;
+              fg.style.transition = dur2 ? "transform " + dur2 + "ms ease" : "none";
+              fg.style.transform = "translateX(0px)";
+              counts.cancelled++;
+              logEvent("cancel", "<b>" + id + "</b> &mdash; snapped back (" + pct.toFixed(0) + "% &lt; threshold)");
+              updateStats();
+            }
+          }
+          fg.addEventListener("pointerup", end);
+          fg.addEventListener("pointercancel", end);
+        });
+      }
+
+      el("restoreBtn").addEventListener("click", function () {
+        notifications = allNotifications.slice();
+        renderSwipeList();
+        updateStats();
+        logEvent("info", "Notification list restored");
+      });
+
+      /* ================= Drag to reorder ================= */
+      var priorities = [
+        { id: "p1", label: "Ship New Architecture migration", pri: "P0" },
+        { id: "p2", label: "Fix release pipeline flake", pri: "P1" },
+        { id: "p3", label: "Reduce cold-start time", pri: "P1" },
+        { id: "p4", label: "Review BLE reconnect PR", pri: "P2" },
+        { id: "p5", label: "Write gesture demo notes", pri: "P2" }
+      ];
+      var reorderListEl = el("reorderList");
+      var ROW_H = 58; // row height + gap, must match CSS gap(10) + row box height(~48)
+
+      function renderReorderList() {
+        reorderListEl.innerHTML = priorities.map(function (p, i) {
+          return (
+            '<li class="reorder-row" data-id="' + p.id + '">' +
+              '<span class="handle" data-id="' + p.id + '">&#8942;&#8942;</span>' +
+              '<span class="rank">#' + (i + 1) + '</span>' +
+              '<span class="label">' + p.label + '</span>' +
+              '<span class="pri">' + p.pri + '</span>' +
+            '</li>'
+          );
+        }).join("");
+        bindReorderHandles();
+      }
+
+      function bindReorderHandles() {
+        reorderListEl.querySelectorAll(".handle").forEach(function (handle) {
+          var row = handle.closest(".reorder-row");
+          var id = handle.getAttribute("data-id");
+          var dragging = false, startY = 0, dragIndex = -1, snapshot = null, currentSlot = 0;
+          var rows = [];
+
+          function siblingsExcept(el2) {
+            return Array.prototype.filter.call(reorderListEl.children, function (c) { return c !== el2; });
+          }
+
+          handle.addEventListener("pointerdown", function (e) {
+            dragging = true;
+            startY = e.clientY;
+            dragIndex = priorities.findIndex(function (p) { return p.id === id; });
+            snapshot = priorities.slice();
+            currentSlot = 0;
+            rows = Array.prototype.slice.call(reorderListEl.children);
+            row.classList.add("dragging");
+            try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+            logEvent("drag", "<b>" + id + "</b> &mdash; reorder started at position #" + (dragIndex + 1));
+            e.preventDefault();
+          });
+
+          handle.addEventListener("pointermove", function (e) {
+            if (!dragging) return;
+            var dy = e.clientY - startY;
+            row.style.transform = "translateY(" + dy + "px)";
+
+            var rawSlot = Math.round(dy / ROW_H);
+            var minSlot = -dragIndex;
+            var maxSlot = priorities.length - 1 - dragIndex;
+            var slot = Math.max(minSlot, Math.min(maxSlot, rawSlot));
+            if (slot !== currentSlot) {
+              currentSlot = slot;
+              rows.forEach(function (r, i) {
+                if (i === dragIndex) return;
+                var shifted = 0;
+                if (currentSlot > 0 && i > dragIndex && i <= dragIndex + currentSlot) shifted = -ROW_H;
+                else if (currentSlot < 0 && i < dragIndex && i >= dragIndex + currentSlot) shifted = ROW_H;
+                r.style.transform = shifted ? "translateY(" + shifted + "px)" : "translateY(0px)";
+              });
+            }
+          });
+
+          function end(e) {
+            if (!dragging) return;
+            dragging = false;
+            row.classList.remove("dragging");
+            try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+
+            var targetIndex = dragIndex + currentSlot;
+            if (targetIndex !== dragIndex) {
+              var moved = priorities.splice(dragIndex, 1)[0];
+              priorities.splice(targetIndex, 0, moved);
+              counts.reordered++;
+              logEvent("commit", "<b>" + id + "</b> &mdash; moved to position #" + (targetIndex + 1));
+            } else {
+              logEvent("info", "<b>" + id + "</b> &mdash; dropped back in place");
+            }
+            renderReorderList();
+            updateStats();
+          }
+          handle.addEventListener("pointerup", end);
+          handle.addEventListener("pointercancel", function (e) {
+            if (!dragging) return;
+            dragging = false;
+            row.classList.remove("dragging");
+            priorities = snapshot;
+            counts.cancelled++;
+            logEvent("cancel", "<b>" + id + "</b> &mdash; drag cancelled, order reverted");
+            renderReorderList();
+            updateStats();
+          });
+
+          document.addEventListener("keydown", function escHandler(e) {
+            if (!dragging || e.key !== "Escape") return;
+            dragging = false;
+            row.classList.remove("dragging");
+            priorities = snapshot;
+            counts.cancelled++;
+            logEvent("cancel", "<b>" + id + "</b> &mdash; Escape pressed, drag reverted");
+            renderReorderList();
+            updateStats();
+          });
+        });
+      }
+
+      el("threshold").addEventListener("input", function (e) {
+        settings.thresholdPct = parseInt(e.target.value, 10);
+        el("thresholdVal").textContent = settings.thresholdPct + "%";
+      });
+      el("velocityCommit").addEventListener("change", function (e) {
+        settings.velocityCommit = e.target.checked;
+        logEvent("info", "Flick-to-commit " + (settings.velocityCommit ? "enabled" : "disabled"));
+      });
+      el("reducedMotion").addEventListener("change", function (e) {
+        settings.reducedMotion = e.target.checked;
+        logEvent("info", "Reduced motion " + (settings.reducedMotion ? "on — snaps are instant" : "off"));
+      });
+
+      el("tg").onclick = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      };
+
+      renderSwipeList();
+      renderReorderList();
+      renderLog();
+      updateStats();
+    </script>
+  </body>
+</html>

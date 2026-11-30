@@ -31,6 +31,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [Optimistic updates and rollback in React Native](./case-studies/optimistic-updates-rollback.html)
 - [Offline-first sync and conflict resolution in React Native](./case-studies/offline-first-sync.html)
 - [Form state management in React and React Native](./case-studies/form-state-management.html)
+- [Gesture-driven interactions in React Native](./case-studies/gesture-driven-interactions.html)
 
 ## Public Demo References
 
@@ -41,6 +42,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [`public-demos/optimistic-updates-rollback-demo`](./public-demos/optimistic-updates-rollback-demo/README.md)
 - [`public-demos/offline-first-sync-demo`](./public-demos/offline-first-sync-demo/README.md)
 - [`public-demos/form-state-management-demo`](./public-demos/form-state-management-demo/README.md)
+- [`public-demos/gesture-driven-interactions-demo`](./public-demos/gesture-driven-interactions-demo/README.md)
 
 ## Contact
 

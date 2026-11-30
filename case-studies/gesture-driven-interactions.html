@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra built swipe-to-delete and drag-to-reorder gestures in React Native with gesture-handler and Reanimated — distance + velocity commit decisions, UI-thread-first animation, and clean cancellation." />
+    <title>Gesture-Driven Interactions in React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React Native &middot; Gestures &middot; Animation</p>
+      <h1>Swipe and drag gestures that feel native, not simulated</h1>
+      <p class="case-lead">
+        A notifications list needed swipe-to-delete, and a priority list needed drag-to-reorder. Both looked
+        fine in a slow screen recording and fell apart on a real device: swipes that only decided on distance
+        felt wrong on a fast flick, and the list's own scroll gesture kept stealing touches from the row being
+        dragged. The fix was less about the animation and more about where the gesture math runs and when the
+        underlying data actually changes.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          Both features sat on top of a plain <code>FlatList</code>. Swipe-to-delete needed a row to track
+          horizontally under a finger, reveal a delete action, and either commit or snap back on release.
+          Drag-to-reorder needed a row to lift off the list, follow a finger vertically, and let other rows
+          preview the new order before anything was actually reordered. Neither is exotic on its own &mdash;
+          together, inside a scrollable list, they expose exactly the problems <code>PanResponder</code> and
+          JS-thread state updates are weak at.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          The first pass tracked the drag with <code>PanResponder</code> and a <code>setState</code> call per
+          frame. On a mid-range Android device that meant every pointer move crossed the bridge, triggered a
+          re-render, and waited on the JS thread &mdash; visibly laggy the moment the device was doing anything
+          else, like a network response landing mid-gesture. The swipe's commit decision was purely
+          distance-based, so a fast, short flick (the way people actually dismiss a notification) often fell
+          short of the threshold and snapped back, which read as the gesture not working rather than the user
+          not swiping far enough. The reorder list had a sharper problem: the list's vertical scroll responder
+          and the row's drag responder were both claiming the same vertical pan, so a drag would sometimes
+          scroll the list instead of lifting the row, with no consistent way to tell which one would win.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; decide on the UI thread, commit on release</h2>
+        <ul>
+          <li><strong>Move off PanResponder onto react-native-gesture-handler.</strong> Gesture recognition runs natively instead of racing the JS thread for every touch event, and gesture composition (<code>simultaneousWithExternalGesture</code>, requiring one gesture to fail before another activates) gives an explicit answer to "who owns this touch" instead of leaving the list's scroll responder and the row's pan responder to fight it out.</li>
+          <li><strong>Drive the per-frame math with Reanimated shared values and worklets.</strong> The row's translateX/translateY, the delete-background opacity, and the sibling-shift offsets in the reorder list are all derived values computed on the UI thread inside <code>useAnimatedStyle</code>, so the drag stays smooth even when the JS thread is busy with something else.</li>
+          <li><strong>Commit on distance OR velocity, never distance alone.</strong> On release, the gesture handler's <code>velocityX</code> is checked against a threshold in addition to the translated distance &mdash; a fast flick commits a delete even under the distance threshold, which is what made the gesture feel "right" to testers instead of "finicky."</li>
+          <li><strong>Preview visually, commit the data once.</strong> While a reorder drag is active, every other row's position is just a transform &mdash; the actual order array is untouched until the gesture ends. That makes a cancelled drag (released outside the list, or an Android back press mid-gesture) a true no-op instead of a half-applied reorder that needs its own rollback path.</li>
+          <li><strong>Keep a non-gesture path to every destructive action.</strong> Swipe-to-delete and drag-to-reorder both got an explicit "..." menu with the same actions, reachable by keyboard focus and screen reader &mdash; a gesture-only destructive action isn't reachable by everyone, and that isn't optional in a production app.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from working through this pattern on a representative
+          notifications/priority-list screen &mdash; not a specific client's production metrics.</em>
+        </p>
+        <ul>
+          <li>Moving gesture tracking off <code>PanResponder</code> and onto worklet-driven shared values removed the visible frame drops that showed up during testing whenever a drag overlapped a network response or a navigation transition.</li>
+          <li>Adding velocity as a second commit signal matched how testers actually swiped &mdash; most "it didn't delete" reports traced back to a fast, short flick landing under a distance-only threshold.</li>
+          <li>Explicit gesture composition between the list's scroll and the row's drag eliminated the intermittent "scrolled instead of dragged" reports, which had no consistent repro under the old implicit responder race.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Trade-offs</h2>
+        <p>
+          Adding <code>react-native-gesture-handler</code> and Reanimated to a codebase that didn't yet have
+          them is not free: native linking, a Babel plugin, and re-testing every existing <code>ScrollView</code>
+          that now needed explicit gesture composition to avoid conflicting with the new drag handlers. Worklets
+          also move part of the logic off the familiar JS debugger &mdash; a <code>console.log</code> or
+          breakpoint inside a worklet needs a <code>runOnJS</code> escape hatch, which slowed early iteration
+          until the team built a habit of prototyping the logic in plain JS first and only then porting it into
+          a worklet. And committing on velocity as well as distance makes an accidental delete marginally more
+          likely on a quick scroll-adjacent touch, so a short "Undo" affordance after any gesture-committed
+          delete was treated as a required companion to this pattern, not an optional nicety.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          A gesture that only decides on distance is deciding on the wrong variable &mdash; velocity is usually
+          the stronger signal for how a person intended the interaction to end. And the safest way to make a
+          gesture cancellable for free is to never let it mutate real state until release: everything in
+          between is just a preview, however convincing it looks.
+        </p>
+        <p>
+          The interactive demo below rebuilds both gestures with Pointer Events instead of React Native's
+          gesture handler, so the same distance-vs-velocity commit logic and preview-then-commit reorder
+          pattern can be tried directly in a browser.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/gesture-driven-interactions.html">Try the gesture demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
