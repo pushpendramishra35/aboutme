@@ -32,6 +32,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [Offline-first sync and conflict resolution in React Native](./case-studies/offline-first-sync.html)
 - [Form state management in React and React Native](./case-studies/form-state-management.html)
 - [Gesture-driven interactions in React Native](./case-studies/gesture-driven-interactions.html)
+- [Error boundaries and retry patterns in React Native](./case-studies/error-boundary-retry-patterns.html)
 
 ## Public Demo References
 
@@ -43,6 +44,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [`public-demos/offline-first-sync-demo`](./public-demos/offline-first-sync-demo/README.md)
 - [`public-demos/form-state-management-demo`](./public-demos/form-state-management-demo/README.md)
 - [`public-demos/gesture-driven-interactions-demo`](./public-demos/gesture-driven-interactions-demo/README.md)
+- [`public-demos/error-boundary-retry-patterns-demo`](./public-demos/error-boundary-retry-patterns-demo/README.md)
 
 ## Contact
 

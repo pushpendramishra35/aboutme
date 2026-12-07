@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Interactive error-boundary and retry demo by Pushpendra Mishra — per-widget vs. whole-screen error boundaries, exponential backoff with jitter, and classifying retryable vs. non-retryable failures, mirroring a production React / React Native data-fetching layer."
+    />
+    <title>Error boundaries &amp; retry patterns, visualized | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var t = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe7; --surface: #ffffff; --surface-2: #f9fbfd; --strong: #111827;
+        --text: #172033; --muted: #5b6577; --line: #dfe5ee; --accent: #0f766e;
+        --accent-dark: #0b4f4a; --accent-soft: #e3f5f2; --green: #16a34a; --amber: #b45309;
+        --red: #dc2626; --shadow: 0 24px 80px rgba(18,32,57,0.12); --on-accent: #ffffff;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+        --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+        --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --green: #34d399;
+        --amber: #fbbf24; --red: #f87171; --shadow: 0 24px 80px rgba(0,0,0,0.55); --on-accent: #04211d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+          --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+          --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --on-accent: #04211d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+      }
+      .wrap { max-width: 1100px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .back { color: var(--accent-dark); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .back:hover { text-decoration: underline; }
+      h1 { margin: 18px 0 4px; color: var(--strong); font-size: clamp(24px, 3vw, 34px); }
+      .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; max-width: 74ch; }
+      .toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line);
+        border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+      .toggle:hover { color: var(--text); border-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .stat { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--accent-dark); line-height: 1; }
+      .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .stat.warn b { color: var(--red); }
+
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+      .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
+      .ctrl { display: flex; align-items: center; gap: 10px; }
+      .ctrl label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+      select, .ctrl select {
+        font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+      }
+      .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+        padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+      .seg button.active { background: var(--accent); color: var(--on-accent); }
+      input[type="range"] { width: 120px; accent-color: var(--accent); }
+      .ctrl .val { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--accent-dark); min-width: 2.6em; }
+      .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+      .switch input { width: 34px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+      .run-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+      button.primary-sm {
+        border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 13px; font-weight: 700;
+        padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      }
+      button.primary-sm:hover { filter: brightness(1.06); }
+      button.primary-sm:disabled { opacity: 0.5; cursor: not-allowed; }
+      button.ghost-sm { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px;
+        font-weight: 600; padding: 7px 11px; border-radius: 8px; cursor: pointer; }
+      button.ghost-sm:hover { color: var(--text); border-color: var(--accent); }
+
+      .demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0; }
+      @media (max-width: 900px) { .demo-grid { grid-template-columns: 1fr; } }
+
+      .screen-col { padding: 20px; border-right: 1px solid var(--line); }
+      @media (max-width: 900px) { .screen-col { border-right: 0; border-bottom: 1px solid var(--line); } }
+      .screen-col h2 { margin: 0 0 4px; font-size: 15px; color: var(--strong); }
+      .screen-col .hint { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+
+      .screen-frame {
+        border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface-2);
+        min-height: 320px; position: relative;
+      }
+      .widget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .widget {
+        border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface);
+        min-height: 92px; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.15s ease;
+      }
+      .widget .w-title { font-size: 12.5px; font-weight: 700; color: var(--strong); display: flex; align-items: center; gap: 6px; }
+      .widget .w-state { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); }
+      .widget .w-body { flex: 1; display: flex; align-items: center; font-size: 12px; color: var(--muted); }
+      .widget.state-idle { border-style: dashed; }
+      .widget.state-loading { border-color: var(--accent); }
+      .widget.state-loading .w-state { color: var(--accent-dark); }
+      .widget.state-retrying { border-color: var(--amber); }
+      .widget.state-retrying .w-state { color: var(--amber); }
+      .widget.state-success { border-color: var(--green); }
+      .widget.state-success .w-state { color: var(--green); }
+      .widget.state-failed { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--surface)); }
+      .widget.state-failed .w-state { color: var(--red); }
+      .spin { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--line);
+        border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .screen-crash {
+        position: absolute; inset: 14px; border: 1px solid var(--red); border-radius: 10px;
+        background: color-mix(in srgb, var(--red) 10%, var(--surface)); display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px;
+      }
+      .screen-crash strong { color: var(--red); font-size: 14px; }
+      .screen-crash span { color: var(--muted); font-size: 12.5px; max-width: 38ch; }
+
+      .log { padding: 16px; display: grid; gap: 8px; align-content: start; max-height: 560px; overflow-y: auto; }
+      .log-empty { color: var(--muted); font-size: 13px; padding: 8px 2px; }
+      .log-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
+      .log-row .tag { flex: none; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+      .log-row.info .tag { background: var(--surface); color: var(--muted); }
+      .log-row.retry .tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+      .log-row.success .tag { background: rgba(22,163,74,0.14); color: var(--green); }
+      .log-row.fail .tag { background: rgba(220,38,38,0.12); color: var(--red); }
+      .log-row .desc { color: var(--text); }
+      .log-row .desc small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+      .note { padding: 14px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+      .note code { font-family: "IBM Plex Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+      .foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+      .foot a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .controls { gap: 12px; }
+        .widget-grid { grid-template-columns: 1fr; }
+        .run-actions { margin-left: 0; width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back" href="../index.html">&larr; Back to portfolio</a>
+        <button id="tg" class="toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+      </div>
+      <h1>Error boundaries &amp; retry, live</h1>
+      <p class="sub">
+        A simulated screen with four independent widgets, each backed by its own data fetch. Choose a failure
+        mode, pick whether each widget gets its own error boundary or the whole screen shares one, then load the
+        screen. Retryable failures back off exponentially with jitter; a non-retryable failure (like a 401) fails
+        immediately without burning a retry budget. Watch what a single bad widget takes down with it.
+      </p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <label for="failureMode">Failure mode</label>
+            <select id="failureMode">
+              <option value="flaky">Flaky network (~35% per attempt)</option>
+              <option value="recovers">Recovers after 2 attempts</option>
+              <option value="outage">Hard outage (always fails)</option>
+              <option value="unauthorized">Non-retryable (401 Unauthorized)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Error boundaries</label>
+            <div class="seg" id="boundarySeg">
+              <button data-mode="perWidget" class="active" type="button">Per-widget</button>
+              <button data-mode="wholeScreen" type="button">Whole-screen</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="maxRetries">Max retries</label>
+            <input id="maxRetries" type="range" min="1" max="5" step="1" value="3" />
+            <span class="val" id="maxRetriesVal">3</span>
+          </div>
+          <div class="ctrl">
+            <label class="switch"><input id="jitter" type="checkbox" checked /> Jitter</label>
+          </div>
+          <div class="ctrl">
+            <label class="switch"><input id="crashWidget" type="checkbox" /> Inject a render crash in &ldquo;Recommended&rdquo;</label>
+          </div>
+          <div class="run-actions">
+            <button class="ghost-sm" id="resetBtn" type="button">Reset</button>
+            <button class="primary-sm" id="loadBtn" type="button">Load screen</button>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <div class="screen-col">
+            <h2>Simulated screen</h2>
+            <p class="hint">Profile, order history, recommendations and loyalty balance &mdash; four widgets, four independent fetches.</p>
+            <div class="screen-frame" id="screenFrame">
+              <div class="widget-grid" id="widgetGrid"></div>
+            </div>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="note">
+          <strong>Backoff:</strong> delay = <code>base &times; 2^(attempt&minus;1)</code>, randomized &plusmn;50% when
+          jitter is on, so retries from many widgets (or many app instances) don&rsquo;t all land on the server in
+          the same instant. <strong>Classification:</strong> a 401 is treated as non-retryable &mdash; retrying an
+          auth failure just wastes the retry budget and delays showing the real fallback (a sign-in prompt).
+          <strong>Blast radius:</strong> under &ldquo;whole-screen,&rdquo; one widget throwing during render
+          unmounts everything below the single boundary; under &ldquo;per-widget,&rdquo; only that widget disappears
+          and its siblings keep working.
+        </div>
+      </div>
+
+      <p class="foot">
+        Built by Pushpendra Mishra &mdash; React Native / React engineer. Vanilla JS, one file, theme-aware. Code
+        reference:
+        <a href="https://github.com/pushpendramishra35/aboutme/tree/main/public-demos/error-boundary-retry-patterns-demo" target="_blank" rel="noopener">public-demos/error-boundary-retry-patterns-demo</a>
+        &middot; <a href="../case-studies/error-boundary-retry-patterns.html">read the case study &rarr;</a>
+      </p>
+    </div>
+
+    <script>
+      var el = function (id) { return document.getElementById(id); };
+      var logEl = el("log");
+      var logEntries = [];
+      var counts = { success: 0, retried: 0, exhausted: 0, crashes: 0 };
+      var screenCrashed = false;
+      var timers = [];
+
+      var settings = {
+        failureMode: "flaky",
+        boundaryMode: "perWidget",
+        maxRetries: 3,
+        jitter: true,
+        crashWidget: false,
+        baseDelayMs: 450
+      };
+
+      var WIDGETS = [
+        { id: "profile", title: "Profile header" },
+        { id: "orders", title: "Order history" },
+        { id: "recs", title: "Recommended" },
+        { id: "loyalty", title: "Loyalty balance" }
+      ];
+
+      var widgetState = {}; // id -> { status, attempt, crashed }
+
+      function resetWidgetState() {
+        widgetState = {};
+        WIDGETS.forEach(function (w) {
+          widgetState[w.id] = { status: "idle", attempt: 0 };
+        });
+      }
+      resetWidgetState();
+
+      function logEvent(kind, label) {
+        logEntries.unshift({ kind: kind, label: label, ts: new Date() });
+        if (logEntries.length > 60) logEntries.pop();
+        renderLog();
+      }
+      function timeStr(d) {
+        return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0").slice(0, 2);
+      }
+      function renderLog() {
+        if (!logEntries.length) {
+          logEl.innerHTML = '<div class="log-empty">Load the screen to see fetch attempts, backoff waits and boundary behavior here.</div>';
+          return;
+        }
+        logEl.innerHTML = logEntries.map(function (e) {
+          return '<div class="log-row ' + e.kind + '"><span class="tag">' + e.kind + '</span>' +
+            '<span class="desc">' + e.label + '<small>' + timeStr(e.ts) + '</small></span></div>';
+        }).join("");
+      }
+
+      function updateStats() {
+        el("stats").innerHTML =
+          '<div class="stat"><b>' + counts.success + '</b><span>widgets loaded</span></div>' +
+          '<div class="stat"><b>' + counts.retried + '</b><span>retry attempts</span></div>' +
+          '<div class="stat' + (counts.exhausted ? ' warn' : '') + '"><b>' + counts.exhausted + '</b><span>gave up (fallback shown)</span></div>' +
+          '<div class="stat' + (counts.crashes ? ' warn' : '') + '"><b>' + counts.crashes + '</b><span>screen-wide crashes</span></div>';
+      }
+
+      /* ---- simulated network: decides success/failure per attempt ---- */
+      function attemptOutcome(attempt) {
+        switch (settings.failureMode) {
+          case "unauthorized":
+            return { ok: false, retryable: false, message: "401 Unauthorized" };
+          case "outage":
+            return { ok: false, retryable: true, message: "503 Service Unavailable" };
+          case "recovers":
+            return attempt >= 3 ? { ok: true } : { ok: false, retryable: true, message: "504 Gateway Timeout" };
+          default: // flaky
+            return Math.random() < 0.65
+              ? { ok: true }
+              : { ok: false, retryable: true, message: "Network request failed" };
+        }
+      }
+
+      function backoffDelay(attempt) {
+        var raw = settings.baseDelayMs * Math.pow(2, attempt - 1);
+        if (!settings.jitter) return raw;
+        return Math.round(raw * (0.5 + Math.random() * 0.5));
+      }
+
+      function clearTimers() {
+        timers.forEach(function (t) { clearTimeout(t); });
+        timers = [];
+      }
+
+      function renderWidgetGrid() {
+        var grid = el("widgetGrid");
+        if (screenCrashed) {
+          grid.innerHTML = "";
+          el("screenFrame").innerHTML =
+            '<div class="screen-crash">' +
+              '<strong>Screen crashed</strong>' +
+              '<span>A render error inside &ldquo;Recommended&rdquo; propagated up to the single screen-level boundary &mdash; every widget unmounted, not just the one that failed.</span>' +
+              '<button class="ghost-sm" id="screenRetryBtn" type="button">Retry whole screen</button>' +
+            '</div>';
+          el("screenRetryBtn").addEventListener("click", function () {
+            screenCrashed = false;
+            resetWidgetState();
+            el("screenFrame").innerHTML = '<div class="widget-grid" id="widgetGrid"></div>';
+            renderWidgetGrid();
+            logEvent("info", "Screen-level boundary reset &mdash; remounting from scratch");
+          });
+          return;
+        }
+        if (!document.getElementById("widgetGrid")) {
+          el("screenFrame").innerHTML = '<div class="widget-grid" id="widgetGrid"></div>';
+          grid = el("widgetGrid");
+        }
+        grid.innerHTML = WIDGETS.map(function (w) {
+          var s = widgetState[w.id];
+          if (s.crashed) {
+            return (
+              '<div class="widget state-failed" data-id="' + w.id + '">' +
+                '<div class="w-title">' + w.title + '</div>' +
+                '<div class="w-state">boundary caught render error</div>' +
+                '<div class="w-body">Couldn&rsquo;t show this &mdash; the rest of the screen is unaffected.</div>' +
+              '</div>'
+            );
+          }
+          var stateLabel, body;
+          if (s.status === "idle") { stateLabel = "idle"; body = "Not loaded yet."; }
+          else if (s.status === "loading") { stateLabel = '<span class="spin"></span> fetching&hellip;'; body = "Attempt " + (s.attempt || 1) + "."; }
+          else if (s.status === "retrying") { stateLabel = '<span class="spin"></span> retry in ' + s.waitMs + "ms"; body = "Attempt " + s.attempt + " failed: " + s.lastError; }
+          else if (s.status === "success") { stateLabel = "loaded &#10003;"; body = "Ready after " + s.attempt + " attempt" + (s.attempt > 1 ? "s" : "") + "."; }
+          else { stateLabel = "fallback shown"; body = s.lastError + (s.retryable === false ? " (not retryable)" : " &mdash; retries exhausted"); }
+          return (
+            '<div class="widget state-' + s.status + '" data-id="' + w.id + '">' +
+              '<div class="w-title">' + w.title + '</div>' +
+              '<div class="w-state">' + stateLabel + '</div>' +
+              '<div class="w-body">' + body + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function runWidget(w) {
+        var s = widgetState[w.id];
+        s.status = "loading";
+        s.attempt = 1;
+        renderWidgetGrid();
+        attemptFetch(w, 1);
+      }
+
+      function attemptFetch(w, attempt) {
+        var s = widgetState[w.id];
+        var t = setTimeout(function () {
+          // Render-time crash injection, independent of the network outcome.
+          if (settings.crashWidget && w.id === "recs") {
+            handleRenderCrash(w);
+            return;
+          }
+          var outcome = attemptOutcome(attempt);
+          if (outcome.ok) {
+            s.status = "success";
+            s.attempt = attempt;
+            counts.success++;
+            logEvent("success", "<b>" + w.title + "</b> &mdash; loaded on attempt " + attempt);
+            renderWidgetGrid();
+            updateStats();
+            return;
+          }
+          if (!outcome.retryable) {
+            s.status = "failed";
+            s.attempt = attempt;
+            s.lastError = outcome.message;
+            s.retryable = false;
+            counts.exhausted++;
+            logEvent("fail", "<b>" + w.title + "</b> &mdash; " + outcome.message + ", not retryable, showing fallback");
+            renderWidgetGrid();
+            updateStats();
+            return;
+          }
+          if (attempt >= settings.maxRetries) {
+            s.status = "failed";
+            s.attempt = attempt;
+            s.lastError = outcome.message;
+            s.retryable = true;
+            counts.exhausted++;
+            logEvent("fail", "<b>" + w.title + "</b> &mdash; " + outcome.message + ", gave up after " + attempt + " attempts");
+            renderWidgetGrid();
+            updateStats();
+            return;
+          }
+          var wait = backoffDelay(attempt);
+          s.status = "retrying";
+          s.attempt = attempt;
+          s.waitMs = wait;
+          s.lastError = outcome.message;
+          counts.retried++;
+          logEvent("retry", "<b>" + w.title + "</b> &mdash; " + outcome.message + ", retrying in " + wait + "ms (attempt " + (attempt + 1) + "/" + settings.maxRetries + ")");
+          renderWidgetGrid();
+          updateStats();
+          var t2 = setTimeout(function () {
+            s.status = "loading";
+            s.attempt = attempt + 1;
+            renderWidgetGrid();
+            attemptFetch(w, attempt + 1);
+          }, wait);
+          timers.push(t2);
+        }, 420 + Math.random() * 260);
+        timers.push(t);
+      }
+
+      function handleRenderCrash(w) {
+        if (settings.boundaryMode === "wholeScreen") {
+          screenCrashed = true;
+          counts.crashes++;
+          logEvent("fail", "<b>" + w.title + "</b> &mdash; threw during render; no boundary below the screen root, whole screen unmounted");
+          clearTimers();
+          renderWidgetGrid();
+          updateStats();
+          return;
+        }
+        var s = widgetState[w.id];
+        s.crashed = true;
+        logEvent("fail", "<b>" + w.title + "</b> &mdash; threw during render; its own boundary caught it, siblings unaffected");
+        renderWidgetGrid();
+        updateStats();
+      }
+
+      el("loadBtn").addEventListener("click", function () {
+        clearTimers();
+        screenCrashed = false;
+        resetWidgetState();
+        el("screenFrame").innerHTML = '<div class="widget-grid" id="widgetGrid"></div>';
+        logEvent("info", "Loading screen &mdash; mode: " + settings.failureMode + ", boundaries: " + settings.boundaryMode);
+        WIDGETS.forEach(function (w) { runWidget(w); });
+      });
+
+      el("resetBtn").addEventListener("click", function () {
+        clearTimers();
+        screenCrashed = false;
+        resetWidgetState();
+        counts = { success: 0, retried: 0, exhausted: 0, crashes: 0 };
+        logEntries = [];
+        el("screenFrame").innerHTML = '<div class="widget-grid" id="widgetGrid"></div>';
+        renderWidgetGrid();
+        renderLog();
+        updateStats();
+      });
+
+      el("failureMode").addEventListener("change", function (e) {
+        settings.failureMode = e.target.value;
+      });
+
+      el("boundarySeg").addEventListener("click", function (e) {
+        var btn = e.target.closest("button");
+        if (!btn) return;
+        Array.prototype.forEach.call(el("boundarySeg").querySelectorAll("button"), function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        settings.boundaryMode = btn.getAttribute("data-mode");
+      });
+
+      el("maxRetries").addEventListener("input", function (e) {
+        settings.maxRetries = parseInt(e.target.value, 10);
+        el("maxRetriesVal").textContent = String(settings.maxRetries);
+      });
+      el("jitter").addEventListener("change", function (e) { settings.jitter = e.target.checked; });
+      el("crashWidget").addEventListener("change", function (e) { settings.crashWidget = e.target.checked; });
+
+      el("tg").onclick = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      };
+
+      renderWidgetGrid();
+      renderLog();
+      updateStats();
+    </script>
+  </body>
+</html>

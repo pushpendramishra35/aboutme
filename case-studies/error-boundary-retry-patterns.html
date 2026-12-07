@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra isolated widget-level failures with granular error boundaries and classified retryable vs. non-retryable errors behind exponential backoff with jitter, in a production React Native app." />
+    <title>Error Boundaries &amp; Retry Patterns in React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React Native &middot; Resilience &middot; Data fetching</p>
+      <h1>Stopping one bad widget from taking the whole screen down with it</h1>
+      <p class="case-lead">
+        A home screen rendered from five independent data sources &mdash; profile, orders, recommendations,
+        loyalty balance, and a promo banner &mdash; had a single top-level error boundary. When a malformed
+        payload from one source made a widget throw during render, the entire screen unmounted and dropped to
+        a generic "Something went wrong" fallback, even though four of the five widgets had loaded fine. Fixing
+        it meant separating two different problems that had been handled identically: a widget crashing during
+        render, and a fetch failing before it ever got that far.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          The screen used a single <code>&lt;ErrorBoundary&gt;</code> wrapping the whole layout, inherited from
+          an early version of the app when it only had two widgets and a crash in either one really did mean
+          the screen had nothing useful left to show. As the screen grew to five independently-fetched widgets,
+          that assumption stopped holding, but the boundary placement never moved. Separately, each widget's
+          data hook had its own ad hoc retry loop, copy-pasted and drifted: some retried three times with no
+          delay, one had no retry at all, and none of them distinguished a timeout from an auth failure.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          Two failure classes were being handled as if they were one. A <strong>render-time exception</strong>
+          (a widget assuming a field exists on a payload that didn't have it) is a bug that needs to stop
+          propagating upward once something can safely catch it &mdash; retrying doesn't fix a shape mismatch.
+          A <strong>fetch failure</strong> (a timeout, a 503, a flaky connection) is often transient and worth
+          retrying, but only if the error is actually the kind that retrying can fix. The single boundary and
+          the copy-pasted retry loops both ignored this distinction: a render bug in the recommendations widget
+          took out the loyalty balance a user actually cared about, and a 401 from an expired token got retried
+          three times with a fixed delay before finally showing a fallback, adding visible latency to a failure
+          that a retry was never going to resolve.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; isolate the blast radius, classify before you retry</h2>
+        <ul>
+          <li><strong>Move the error boundary to each widget, not the screen.</strong> Every independently-fetched widget got its own boundary at the point where it's safe to fall back &mdash; a widget-sized placeholder with a manual retry action &mdash; so a render bug in one widget can never unmount a sibling that loaded correctly.</li>
+          <li><strong>Classify errors before deciding whether to retry.</strong> A thin classifier mapped each failure to retryable or not: timeouts, connection drops and 5xx responses are retryable; 4xx responses (bad request, unauthorized, forbidden, not found) are not, because retrying them wastes the retry budget and delays the fallback the user actually needs to see, like a sign-in prompt for a 401.</li>
+          <li><strong>Replace the ad hoc loops with one exponential-backoff-with-jitter hook.</strong> A single <code>useRetryableFetch</code> hook owns attempt counting, a capped exponential delay, and randomized jitter on that delay, used by every widget's data hook instead of each one reinventing retry timing.</li>
+          <li><strong>Jitter the backoff, not just the delay curve.</strong> Without jitter, every widget (and every instance of the app recovering from the same brief outage) retries in lockstep, re-creating a thundering-herd spike against the same endpoint right when it's trying to recover. Randomizing each delay by roughly &plusmn;50% spreads retries out instead of synchronizing them.</li>
+          <li><strong>Give every exhausted retry and every caught render error a manual retry action.</strong> Giving up after N attempts or catching a render error isn't the end state &mdash; the fallback UI in both cases carries a visible "Retry" control so a transient problem (or a since-fixed payload) can resolve itself without a full app restart.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from working through this pattern on a representative
+          multi-widget home screen &mdash; not a specific client's production metrics.</em>
+        </p>
+        <ul>
+          <li>Moving from one screen-level boundary to per-widget boundaries meant a single widget's render bug stopped being a full-screen incident &mdash; it became a one-widget placeholder with everything else still usable, which is a much smaller thing to triage under pressure.</li>
+          <li>Classifying 4xx responses as non-retryable removed a predictable few seconds of pointless retry delay in front of every auth-expiry fallback, which had been read by testers as "the app is slow to log you out."</li>
+          <li>Consolidating retry timing into one hook surfaced that two widgets had been retrying on responses that were never going to succeed (malformed-request 400s), which the ad hoc loops had been treating as transient.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Trade-offs</h2>
+        <p>
+          Per-widget boundaries are more boilerplate than one boundary at the top, and it's easy to over-apply
+          them &mdash; wrapping every small presentational component adds noise without adding real isolation,
+          so the rule applied was one boundary per independently-fetched, independently-useful unit, not one per
+          component. Classifying errors as retryable needs a classifier that's actually correct for the backend
+          in front of it; getting that wrong in either direction either burns the retry budget on dead requests
+          or gives up on transient ones too early. And a caught render error is still a bug that needs fixing
+          &mdash; a boundary with a nice fallback can quietly hide a real defect if nobody is watching what it
+          catches, so every boundary reports to crash monitoring on catch, not just to the UI.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          A render-time crash and a failed fetch are different failures with different correct responses, and
+          treating them the same &mdash; one boundary, one retry loop, applied uniformly &mdash; is what let a
+          single bad payload take out a screen's worth of working widgets. Boundary placement should match the
+          size of the thing that's actually safe to lose, and a retry is only worth attempting once you know the
+          failure is the kind a retry can fix.
+        </p>
+        <p>
+          The interactive demo below simulates a four-widget screen with a configurable failure mode, lets you
+          flip between per-widget and whole-screen boundaries, and injects a render crash so the difference in
+          blast radius is visible instead of theoretical.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/error-boundary-retry-patterns.html">Try the error boundary &amp; retry demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
