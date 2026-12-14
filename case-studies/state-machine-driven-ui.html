@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="How Pushpendra Mishra replaced a spreading set of boolean loading/success/error flags with an explicit finite state machine for a multi-step async submit flow in React and React Native, making a class of impossible UI states structurally unreachable." />
+    <title>State-Machine-Driven UI in React &amp; React Native | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script>
+      (function () { try { var s = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")); } catch (e) {} })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main class="case-page">
+      <a class="back-link" href="../index.html">&larr; Back to portfolio</a>
+      <p class="eyebrow">React &middot; React Native &middot; Frontend architecture</p>
+      <h1>Replacing flag soup with an explicit state machine for a multi-step submit flow</h1>
+      <p class="case-lead">
+        An order-submission screen had grown the usual way: a boolean for loading, one for success, one for
+        error, then one for "validating," then one for "retrying," added one at a time as new cases showed up.
+        Nothing enforced which combinations were meaningful, and a few of them weren't &mdash; a fast resubmit
+        could leave a success banner and a loading spinner on screen at once, and a slow failed request arriving
+        after a later retry had already succeeded could flip the screen back to an error state after the user had
+        moved on. Modeling the flow as an explicit finite state machine made those combinations unreachable
+        instead of just unlikely.
+      </p>
+
+      <section class="case-section">
+        <h2>Context</h2>
+        <p>
+          The screen submitted an order, which could succeed, fail with a retryable error (a timeout or a 503),
+          or fail with a non-retryable one (an invalid address, a 422). Over a few months of incremental changes
+          it accumulated five booleans &mdash; <code>isSubmitting</code>, <code>isSuccess</code>,
+          <code>isError</code>, <code>isRetryable</code>, <code>isValidating</code> &mdash; each set independently
+          by whichever code path happened to touch it. No single place answered "what is this screen actually
+          doing right now," because the answer was scattered across five variables that could, in principle, hold
+          any combination of true and false.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Problem</h2>
+        <p>
+          Two bugs traced back to the same root cause: nothing modeled which flag combinations were legal.
+          First, resubmitting right after a success didn't clear <code>isSuccess</code> before setting
+          <code>isSubmitting</code>, so for the length of the new request both a spinner and a success banner
+          rendered together. Second, a user who hit "retry" on a slow connection could end up with two in-flight
+          requests; if the original (now-stale) request resolved after the retry had already succeeded, its
+          failure handler still ran and flipped <code>isError</code> back to true, showing an error over a screen
+          that had already confirmed the order. Both bugs were "impossible" in the sense that no state diagram of
+          the flow would have included them &mdash; but the flags had no state diagram to violate, just five
+          independent writes.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>Approach &mdash; one state, a fixed transition table, and a guard at the door</h2>
+        <ul>
+          <li><strong>Collapse the booleans into one <code>state</code> field.</strong> <code>idle</code>, <code>submitting</code>, <code>success</code> and <code>error</code> (with a <code>retryable</code> flag carried alongside <code>error</code>) replaced five independent booleans with sixteen theoretical combinations, only four of which ever meant anything.</li>
+          <li><strong>Write the transition table down as data, not as scattered <code>if</code> statements.</strong> A plain object mapping <code>{ state: { event: nextState } }</code> is the single source of truth for what's legal; reading it answers "what can happen from here" without tracing every setter in the component.</li>
+          <li><strong>Reject events the table doesn't list, instead of applying them.</strong> A second <code>SUBMIT</code> while already <code>submitting</code> isn't queued or debounced &mdash; the table has no entry for it, so it's a no-op that gets logged, not a second in-flight request that can race the first one home.</li>
+          <li><strong>Make the stale-response bug unreachable by construction.</strong> Because a transition out of <code>submitting</code> only ever happens once (into <code>success</code> or <code>error</code>), a guarded second <code>SUBMIT</code> means there's only ever one in-flight request whose resolution the machine will still act on &mdash; a stale response from a request the machine already moved past has nothing left to write into.</li>
+          <li><strong>Keep the machine as the single owner of derived UI.</strong> "Show the spinner" became <code>state === "submitting"</code> instead of a separate <code>isSubmitting</code> flag kept in sync by hand &mdash; derived checks against one field can't drift out of sync with each other the way five independent flags can.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Illustrative outcome</h2>
+        <p>
+          <em>Figures below are illustrative, from working through this pattern on a representative multi-step
+          submit flow &mdash; not a specific client's production metrics.</em>
+        </p>
+        <ul>
+          <li>The resubmit-after-success overlap and the stale-retry-response bug both stopped reproducing, because the transitions that caused them were no longer representable, not because a special case was added to suppress them.</li>
+          <li>Code review got shorter for this flow: reviewing "is this transition table correct" is a smaller, more mechanical question than reviewing five independent boolean writes scattered across handlers.</li>
+          <li>Adding a later requirement (a confirmation step before final submit) was a matter of adding one state and a couple of table entries, instead of threading a new <code>isConfirming</code> flag through every existing conditional that touched the others.</li>
+        </ul>
+      </section>
+
+      <section class="case-section">
+        <h2>Trade-offs</h2>
+        <p>
+          A state machine is more structure than a three-line <code>useState</code> flow needs, and reaching for
+          one on a genuinely simple toggle is over-engineering in the other direction. The table itself is only as
+          good as the states and events someone thought to enumerate; a missed transition shows up as a rejected
+          event in the log rather than a silent bug, which is safer but still needs someone to notice and extend
+          the table. And a machine makes illegal states unrepresentable, not illegal business logic correct &mdash;
+          it won't catch a transition that's legal in the table but wrong for the product, like allowing <code>RETRY</code>
+          on an error that should have been final.
+        </p>
+      </section>
+
+      <section class="case-section">
+        <h2>What I took from it</h2>
+        <p>
+          Most "impossible state" bugs aren't logic errors inside a branch &mdash; they're the absence of anything
+          that says a combination of flags shouldn't exist in the first place. Independent booleans can't enforce
+          that; a single current state and an explicit table of what's legal from it can, and the table doubles as
+          documentation of the flow that the booleans never were.
+        </p>
+        <p>
+          The interactive demo below runs the same submit flow both ways side by side &mdash; flag soup and state
+          machine &mdash; against the same simulated scenarios, including a double-submit stress test, so the
+          difference shows up as a visible contradiction instead of a claim.
+        </p>
+        <p>
+          <a class="link-arrow" href="../demos/state-machine-driven-ui.html">Try the state machine vs. flag soup demo &rarr;</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

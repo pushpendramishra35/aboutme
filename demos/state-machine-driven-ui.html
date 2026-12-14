@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Interactive state-machine vs. flag-soup demo by Pushpendra Mishra — the same async submit flow modeled with boolean flags (isLoading/isSuccess/isError) next to an explicit finite state machine, showing how flags can land in an impossible combination that a state machine structurally can't reach."
+    />
+    <title>State machines vs. flag soup, visualized | Pushpendra Mishra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f766e'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-size='44' font-weight='700' fill='white' text-anchor='middle'%3EPM%3C/text%3E%3C/svg%3E" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var t = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #f4efe7; --surface: #ffffff; --surface-2: #f9fbfd; --strong: #111827;
+        --text: #172033; --muted: #5b6577; --line: #dfe5ee; --accent: #0f766e;
+        --accent-dark: #0b4f4a; --accent-soft: #e3f5f2; --green: #16a34a; --amber: #b45309;
+        --red: #dc2626; --shadow: 0 24px 80px rgba(18,32,57,0.12); --on-accent: #ffffff;
+      }
+      :root[data-theme="dark"] {
+        --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+        --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+        --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --green: #34d399;
+        --amber: #fbbf24; --red: #f87171; --shadow: 0 24px 80px rgba(0,0,0,0.55); --on-accent: #04211d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --bg: #0b1120; --surface: #121c2e; --surface-2: #0f1a2c; --strong: #f1f5f9;
+          --text: #dbe3ee; --muted: #94a3b8; --line: #24304a; --accent: #2dd4bf;
+          --accent-dark: #5eead4; --accent-soft: rgba(45,212,191,0.14); --on-accent: #04211d;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+      }
+      .wrap { max-width: 1100px; margin: 0 auto; padding: clamp(20px, 4vw, 40px); }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+      .back { color: var(--accent-dark); text-decoration: none; font-weight: 700; font-size: 14px; }
+      .back:hover { text-decoration: underline; }
+      h1 { margin: 18px 0 4px; color: var(--strong); font-size: clamp(24px, 3vw, 34px); }
+      .sub { margin: 0 0 24px; color: var(--muted); font-size: 15px; max-width: 76ch; }
+      .toggle { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line);
+        border-radius: 9px; background: var(--surface); color: var(--muted); cursor: pointer; }
+      .toggle:hover { color: var(--text); border-color: var(--accent); }
+
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+      .stat { padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+      .stat b { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--accent-dark); line-height: 1; }
+      .stat span { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .stat.warn b { color: var(--red); }
+      .stat.good b { color: var(--green); }
+
+      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+      .controls { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; border-bottom: 1px solid var(--line); }
+      .ctrl { display: flex; align-items: center; gap: 10px; }
+      .ctrl label { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+      select, .ctrl select {
+        font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+      }
+      .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600;
+        padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+      .seg button.active { background: var(--accent); color: var(--on-accent); }
+      .run-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+      button.primary-sm {
+        border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 13px; font-weight: 700;
+        padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      }
+      button.primary-sm:hover { filter: brightness(1.06); }
+      button.primary-sm:disabled { opacity: 0.45; cursor: not-allowed; }
+      button.ghost-sm { border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 12px;
+        font-weight: 600; padding: 7px 11px; border-radius: 8px; cursor: pointer; }
+      button.ghost-sm:hover { color: var(--text); border-color: var(--accent); }
+      button.ghost-sm:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      .demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0; }
+      @media (max-width: 900px) { .demo-grid { grid-template-columns: 1fr; } }
+
+      .screen-col { padding: 20px; border-right: 1px solid var(--line); }
+      @media (max-width: 900px) { .screen-col { border-right: 0; border-bottom: 1px solid var(--line); } }
+      .screen-col h2 { margin: 0 0 4px; font-size: 15px; color: var(--strong); }
+      .screen-col .hint { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+
+      .screen-frame {
+        border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface-2);
+        min-height: 320px;
+      }
+
+      /* ---- state machine view ---- */
+      .machine-states { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      .mstate {
+        padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+        font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; color: var(--muted);
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+      .mstate.current { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+      .valid-events { margin-bottom: 16px; }
+      .valid-events .ve-label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .ve-chip {
+        display: inline-flex; margin: 0 6px 6px 0; padding: 5px 10px; border: 1px dashed var(--line);
+        border-radius: 7px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--accent-dark);
+        background: var(--surface);
+      }
+      .ve-chip.none { color: var(--muted); border-style: solid; }
+      .mcard {
+        padding: 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+        display: flex; flex-direction: column; gap: 6px; min-height: 110px; justify-content: center;
+      }
+      .mcard.s-submitting { border-color: var(--accent); }
+      .mcard.s-success { border-color: var(--green); }
+      .mcard.s-error { border-color: var(--red); background: color-mix(in srgb, var(--red) 6%, var(--surface)); }
+      .mcard .m-title { font-size: 13px; font-weight: 700; color: var(--strong); display: flex; align-items: center; gap: 8px; }
+      .mcard .m-body { font-size: 12.5px; color: var(--muted); }
+      .spin { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--line);
+        border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ---- flag soup view ---- */
+      .flag-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+      .flag-cell {
+        padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+        display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+      }
+      .flag-cell .led { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+      .flag-cell.on .led { background: var(--muted); }
+      .flag-cell.on.loading .led { background: var(--accent); }
+      .flag-cell.on.success .led { background: var(--green); }
+      .flag-cell.on.error .led { background: var(--red); }
+      .flag-cell .fname { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 700; color: var(--strong); }
+      .flag-cell .fval { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); }
+      .contradiction {
+        padding: 12px 14px; border-radius: 10px; border: 1px solid var(--red); background: color-mix(in srgb, var(--red) 10%, var(--surface));
+        color: var(--red); font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+      }
+      .contradiction::before { content: "⚠"; font-size: 16px; }
+      .no-contradiction { padding: 12px 14px; color: var(--muted); font-size: 12.5px; border: 1px dashed var(--line); border-radius: 10px; }
+
+      .log { padding: 16px; display: grid; gap: 8px; align-content: start; max-height: 560px; overflow-y: auto; }
+      .log-empty { color: var(--muted); font-size: 13px; padding: 8px 2px; }
+      .log-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; }
+      .log-row .tag { flex: none; font-family: "IBM Plex Mono", monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+      .log-row.info .tag { background: var(--surface); color: var(--muted); }
+      .log-row.success .tag { background: rgba(22,163,74,0.14); color: var(--green); }
+      .log-row.fail .tag { background: rgba(220,38,38,0.12); color: var(--red); }
+      .log-row.guard .tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+      .log-row.bug .tag { background: rgba(220,38,38,0.2); color: var(--red); }
+      .log-row .desc { color: var(--text); }
+      .log-row .desc small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+      .note { padding: 14px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+      .note code { font-family: "IBM Plex Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+      .foot { margin-top: 18px; color: var(--muted); font-size: 13px; }
+      .foot a { color: var(--accent-dark); font-weight: 600; text-decoration: none; }
+      .foot a:hover { text-decoration: underline; }
+
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, 1fr); }
+        .controls { gap: 12px; }
+        .flag-grid { grid-template-columns: 1fr; }
+        .run-actions { margin-left: 0; width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <a class="back" href="../index.html">&larr; Back to portfolio</a>
+        <button id="tg" class="toggle" type="button" aria-label="Toggle theme" title="Toggle theme">◐</button>
+      </div>
+      <h1>State machines vs. flag soup, live</h1>
+      <p class="sub">
+        The same order-submit flow, modeled two ways. &ldquo;Flag soup&rdquo; tracks <code>isLoading</code>,
+        <code>isSuccess</code> and <code>isError</code> as independent booleans &mdash; nothing stops them from
+        being true at the same time. The state machine tracks one current state and a fixed table of which events
+        are legal from it &mdash; an illegal event is rejected outright. Run the same scenarios on both and watch
+        where each one breaks.
+      </p>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="panel">
+        <div class="controls">
+          <div class="ctrl">
+            <label>Model</label>
+            <div class="seg" id="modeSeg">
+              <button data-mode="flags" type="button">Flag soup</button>
+              <button data-mode="machine" class="active" type="button">State machine</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label for="scenario">Scenario</label>
+            <select id="scenario">
+              <option value="happy">Happy path (always succeeds)</option>
+              <option value="flaky">Flaky (~50% retryable failure)</option>
+              <option value="hardfail">Hard failure (non-retryable)</option>
+            </select>
+          </div>
+          <div class="run-actions">
+            <button class="ghost-sm" id="resetBtn" type="button">Reset</button>
+            <button class="ghost-sm" id="stressBtn" type="button" title="Fires Submit twice, 60ms apart">Double-submit stress test</button>
+            <button class="primary-sm" id="submitBtn" type="button">Submit order</button>
+          </div>
+        </div>
+
+        <div class="demo-grid">
+          <div class="screen-col">
+            <h2 id="screenTitle">State machine</h2>
+            <p class="hint" id="screenHint">One current state, one table of legal transitions. An event the table doesn&rsquo;t list for the current state is rejected &mdash; it can never corrupt the state.</p>
+            <div class="screen-frame" id="screenFrame"></div>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="note" id="noteBox"></div>
+      </div>
+
+      <p class="foot">
+        Built by Pushpendra Mishra &mdash; React Native / React engineer. Vanilla JS, one file, theme-aware. Code
+        reference:
+        <a href="https://github.com/pushpendramishra35/aboutme/tree/main/public-demos/state-machine-driven-ui-demo" target="_blank" rel="noopener">public-demos/state-machine-driven-ui-demo</a>
+        &middot; <a href="../case-studies/state-machine-driven-ui.html">read the case study &rarr;</a>
+      </p>
+    </div>
+
+    <script>
+      var el = function (id) { return document.getElementById(id); };
+      var logEl = el("log");
+      var logEntries = [];
+      var mode = "machine"; // "flags" | "machine"
+      var scenario = "happy"; // "happy" | "flaky" | "hardfail"
+      var timers = [];
+
+      /* ---------------- shared simulated network ---------------- */
+      function attemptOutcome() {
+        if (scenario === "hardfail") return { ok: false, retryable: false, message: "422 Unprocessable (invalid shipping address)" };
+        if (scenario === "flaky") {
+          return Math.random() < 0.5 ? { ok: true } : { ok: false, retryable: true, message: "503 Service Unavailable" };
+        }
+        return { ok: true };
+      }
+      function clearTimers() { timers.forEach(function (t) { clearTimeout(t); }); timers = []; }
+      function logEvent(kind, label) {
+        logEntries.unshift({ kind: kind, label: label, ts: new Date() });
+        if (logEntries.length > 60) logEntries.pop();
+        renderLog();
+      }
+      function timeStr(d) { return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0").slice(0, 2); }
+      function renderLog() {
+        if (!logEntries.length) {
+          logEl.innerHTML = '<div class="log-empty">Submit an order to see transitions (or flag writes) land here.</div>';
+          return;
+        }
+        logEl.innerHTML = logEntries.map(function (e) {
+          return '<div class="log-row ' + e.kind + '"><span class="tag">' + e.kind + '</span>' +
+            '<span class="desc">' + e.label + '<small>' + timeStr(e.ts) + '</small></span></div>';
+        }).join("");
+      }
+
+      /* ---------------- state machine model ---------------- */
+      var TRANSITIONS = {
+        idle:       { SUBMIT: "submitting" },
+        submitting: { SUCCESS: "success", FAILURE: "error", CANCEL: "idle" },
+        error:      { RETRY: "submitting", RESET: "idle" }, // RETRY only re-added if retryable (checked separately)
+        success:    { RESET: "idle" }
+      };
+      var machine = { state: "idle", retryable: null, lastError: null };
+      var machineCounts = { submits: 0, successes: 0, errors: 0, guarded: 0 };
+
+      function machineValidEvents() {
+        var table = TRANSITIONS[machine.state] || {};
+        var events = Object.keys(table);
+        if (machine.state === "error" && !machine.retryable) events = events.filter(function (e) { return e !== "RETRY"; });
+        return events;
+      }
+      function machineSend(event, meta) {
+        var valid = machineValidEvents().indexOf(event) !== -1;
+        if (!valid) {
+          machineCounts.guarded++;
+          logEvent("guard", '<b>' + event + '</b> rejected &mdash; not a legal transition from state <b>"' + machine.state + '"</b>');
+          updateStats(); renderScreen();
+          return false;
+        }
+        var from = machine.state;
+        machine.state = TRANSITIONS[from][event];
+        if (meta && meta.retryable !== undefined) machine.retryable = meta.retryable;
+        if (meta && meta.error !== undefined) machine.lastError = meta.error;
+        logEvent("info", '<b>' + from + '</b> &rarr; <b>' + machine.state + '</b> on <b>' + event + '</b>');
+        if (machine.state === "submitting") runMachineSubmit();
+        updateStats(); renderScreen();
+        return true;
+      }
+      function runMachineSubmit() {
+        machineCounts.submits++;
+        var t = setTimeout(function () {
+          var outcome = attemptOutcome();
+          if (outcome.ok) {
+            machineCounts.successes++;
+            logEvent("success", "Order confirmed");
+            machineSend("SUCCESS");
+          } else {
+            machineCounts.errors++;
+            logEvent(outcome.retryable ? "guard" : "fail", outcome.message + (outcome.retryable ? " (retryable)" : " (not retryable)"));
+            machineSend("FAILURE", { retryable: outcome.retryable, error: outcome.message });
+          }
+        }, 650 + Math.random() * 300);
+        timers.push(t);
+      }
+
+      /* ---------------- flag-soup model ---------------- */
+      var flags = { isLoading: false, isSuccess: false, isError: false, errorMessage: null, errorRetryable: null };
+      var flagCounts = { submits: 0, successes: 0, errors: 0, impossible: 0 };
+
+      function flagsContradiction() {
+        if (flags.isLoading && flags.isSuccess) return "isLoading and isSuccess are both true &mdash; a spinner and a success banner on screen at once.";
+        if (flags.isLoading && flags.isError) return "isLoading and isError are both true &mdash; a spinner and an error banner on screen at once.";
+        if (flags.isSuccess && flags.isError) return "isSuccess and isError are both true &mdash; a success banner and an error banner on screen at once.";
+        return null;
+      }
+      function handleSubmitFlags() {
+        // The realistic bug: this handler sets isLoading without first clearing
+        // isSuccess / isError from a previous attempt, and nothing stops it from
+        // running again while a previous call is still in flight.
+        flagCounts.submits++;
+        flags.isLoading = true;
+        logEvent("info", "isLoading = true (submit #" + flagCounts.submits + ")");
+        checkContradiction();
+        renderScreen(); updateStats();
+        var callId = flagCounts.submits;
+        var t = setTimeout(function () {
+          var outcome = attemptOutcome();
+          flags.isLoading = false;
+          if (outcome.ok) {
+            flagCounts.successes++;
+            flags.isSuccess = true;
+            logEvent("success", "isLoading = false, isSuccess = true (from submit #" + callId + ")");
+          } else {
+            flagCounts.errors++;
+            flags.isError = true;
+            flags.errorMessage = outcome.message;
+            flags.errorRetryable = outcome.retryable;
+            logEvent(outcome.retryable ? "guard" : "fail", "isLoading = false, isError = true (from submit #" + callId + "): " + outcome.message);
+          }
+          checkContradiction();
+          renderScreen(); updateStats();
+        }, 650 + Math.random() * 300);
+        timers.push(t);
+      }
+      function checkContradiction() {
+        var msg = flagsContradiction();
+        if (msg) {
+          flagCounts.impossible++;
+          logEvent("bug", "<b>Impossible state hit:</b> " + msg);
+        }
+      }
+      function resetFlags() {
+        flags = { isLoading: false, isSuccess: false, isError: false, errorMessage: null, errorRetryable: null };
+      }
+
+      /* ---------------- rendering ---------------- */
+      function updateStats() {
+        var stats;
+        if (mode === "machine") {
+          stats = [
+            { v: machineCounts.submits, l: "orders submitted" },
+            { v: machineCounts.successes, l: "confirmed" },
+            { v: machineCounts.guarded, l: "invalid events blocked", cls: machineCounts.guarded ? "good" : "" },
+            { v: machineCounts.errors, l: "failures" }
+          ];
+        } else {
+          stats = [
+            { v: flagCounts.submits, l: "orders submitted" },
+            { v: flagCounts.successes, l: "confirmed" },
+            { v: flagCounts.impossible, l: "impossible states hit", cls: flagCounts.impossible ? "warn" : "" },
+            { v: flagCounts.errors, l: "failures" }
+          ];
+        }
+        el("stats").innerHTML = stats.map(function (s) {
+          return '<div class="stat' + (s.cls ? " " + s.cls : "") + '"><b>' + s.v + '</b><span>' + s.l + '</span></div>';
+        }).join("");
+      }
+
+      function renderScreen() {
+        if (mode === "machine") {
+          renderMachineScreen();
+        } else {
+          renderFlagsScreen();
+        }
+      }
+
+      function renderMachineScreen() {
+        var order = ["idle", "submitting", "error", "success"];
+        var chips = order.map(function (s) {
+          return '<span class="mstate' + (s === machine.state ? " current" : "") + '">' + s + '</span>';
+        }).join("");
+        var validEvents = machineValidEvents();
+        var veChips = validEvents.length
+          ? validEvents.map(function (e) { return '<span class="ve-chip">' + e + '</span>'; }).join("")
+          : '<span class="ve-chip none">no events accepted &mdash; terminal/guarded</span>';
+
+        var card;
+        if (machine.state === "submitting") {
+          card = '<div class="mcard s-submitting"><div class="m-title"><span class="spin"></span> Submitting&hellip;</div><div class="m-body">Request in flight. SUBMIT is not in the table for this state, so a second click is rejected, not queued.</div></div>';
+        } else if (machine.state === "success") {
+          card = '<div class="mcard s-success"><div class="m-title">&#10003; Order confirmed</div><div class="m-body">Only RESET is legal from here.</div></div>';
+        } else if (machine.state === "error") {
+          card = '<div class="mcard s-error"><div class="m-title">&#10007; ' + (machine.lastError || "Failed") + '</div><div class="m-body">' + (machine.retryable ? "Retryable — RETRY or RESET are legal." : "Not retryable — only RESET is legal.") + '</div></div>';
+        } else {
+          card = '<div class="mcard"><div class="m-title">Idle</div><div class="m-body">Waiting for SUBMIT.</div></div>';
+        }
+
+        el("screenFrame").innerHTML =
+          '<div class="machine-states">' + chips + '</div>' +
+          '<div class="valid-events"><span class="ve-label">Legal events from &ldquo;' + machine.state + '&rdquo;</span>' + veChips + '</div>' +
+          card;
+
+        el("submitBtn").disabled = validEvents.indexOf("SUBMIT") === -1 && validEvents.indexOf("RETRY") === -1;
+        el("submitBtn").textContent = machine.state === "error" && machine.retryable ? "Retry order" : "Submit order";
+      }
+
+      function renderFlagsScreen() {
+        function cell(cls, name, val) {
+          return '<div class="flag-cell' + (val ? " on " + cls : "") + '"><span class="led"></span><span class="fname">' + name + '</span><span class="fval">' + String(val) + '</span></div>';
+        }
+        var grid =
+          cell("loading", "isLoading", flags.isLoading) +
+          cell("success", "isSuccess", flags.isSuccess) +
+          cell("error", "isError", flags.isError);
+        var msg = flagsContradiction();
+        var banner = msg
+          ? '<div class="contradiction">' + msg + '</div>'
+          : '<div class="no-contradiction">No contradictory flags right now &mdash; but nothing in the code prevents one. Try submitting again right after a success, or run the stress test.</div>';
+        el("screenFrame").innerHTML = '<div class="flag-grid">' + grid + '</div>' + banner;
+        el("submitBtn").disabled = false;
+        el("submitBtn").textContent = "Submit order";
+      }
+
+      function renderNote() {
+        el("noteBox").innerHTML = mode === "machine"
+          ? '<strong>Why it holds:</strong> the machine keeps exactly one current state and a fixed table of <code>{ state: { event: nextState } }</code>. An event not listed for the current state is rejected before it can touch anything &mdash; a second SUBMIT while already <code>submitting</code> simply never reaches a transition, so there is no code path that can leave two requests racing each other into inconsistent UI.'
+          : '<strong>Why it breaks:</strong> <code>isLoading</code>, <code>isSuccess</code> and <code>isError</code> are three independent booleans with no table saying which combinations are allowed. Nothing stops a second submit while one is already in flight, and nothing resets the previous terminal flag when a new attempt starts &mdash; so a brief window (or a slow second response) can leave more than one of them true, which is a UI state nobody designed for.';
+      }
+
+      function setMode(next) {
+        clearTimers();
+        mode = next;
+        Array.prototype.forEach.call(el("modeSeg").querySelectorAll("button"), function (b) {
+          b.classList.toggle("active", b.getAttribute("data-mode") === mode);
+        });
+        el("screenTitle").textContent = mode === "machine" ? "State machine" : "Flag soup";
+        el("screenHint").textContent = mode === "machine"
+          ? "One current state, one table of legal transitions. An event the table doesn’t list for the current state is rejected — it can never corrupt the state."
+          : "isLoading, isSuccess and isError, each set independently. Nothing enforces that only one “terminal” flag is true at a time.";
+        renderScreen();
+        renderNote();
+        updateStats();
+      }
+
+      function doReset() {
+        clearTimers();
+        logEntries = [];
+        machine = { state: "idle", retryable: null, lastError: null };
+        machineCounts = { submits: 0, successes: 0, errors: 0, guarded: 0 };
+        resetFlags();
+        flagCounts = { submits: 0, successes: 0, errors: 0, impossible: 0 };
+        renderScreen(); renderLog(); updateStats();
+      }
+
+      el("submitBtn").addEventListener("click", function () {
+        if (mode === "machine") {
+          var events = machineValidEvents();
+          if (events.indexOf("RETRY") !== -1) machineSend("RETRY");
+          else machineSend("SUBMIT");
+        } else {
+          handleSubmitFlags();
+        }
+      });
+
+      el("stressBtn").addEventListener("click", function () {
+        logEvent("info", "Stress test: firing Submit twice, 60ms apart");
+        if (mode === "machine") {
+          machineSend("SUBMIT");
+          var t = setTimeout(function () { machineSend("SUBMIT"); }, 60);
+          timers.push(t);
+        } else {
+          handleSubmitFlags();
+          var t2 = setTimeout(function () { handleSubmitFlags(); }, 60);
+          timers.push(t2);
+        }
+      });
+
+      el("resetBtn").addEventListener("click", doReset);
+
+      el("modeSeg").addEventListener("click", function (e) {
+        var btn = e.target.closest("button");
+        if (!btn) return;
+        setMode(btn.getAttribute("data-mode"));
+      });
+
+      el("scenario").addEventListener("change", function (e) { scenario = e.target.value; });
+
+      el("tg").onclick = function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("theme", next); } catch (e) {}
+      };
+
+      setMode("machine");
+      renderLog();
+    </script>
+  </body>
+</html>

@@ -33,6 +33,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [Form state management in React and React Native](./case-studies/form-state-management.html)
 - [Gesture-driven interactions in React Native](./case-studies/gesture-driven-interactions.html)
 - [Error boundaries and retry patterns in React Native](./case-studies/error-boundary-retry-patterns.html)
+- [State-machine-driven UI in React and React Native](./case-studies/state-machine-driven-ui.html)
 
 ## Public Demo References
 
@@ -45,6 +46,7 @@ This repository holds the public portfolio site, supporting case studies, and pu
 - [`public-demos/form-state-management-demo`](./public-demos/form-state-management-demo/README.md)
 - [`public-demos/gesture-driven-interactions-demo`](./public-demos/gesture-driven-interactions-demo/README.md)
 - [`public-demos/error-boundary-retry-patterns-demo`](./public-demos/error-boundary-retry-patterns-demo/README.md)
+- [`public-demos/state-machine-driven-ui-demo`](./public-demos/state-machine-driven-ui-demo/README.md)
 
 ## Contact
 
