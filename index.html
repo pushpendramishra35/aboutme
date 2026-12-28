@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css?v=releaselens-1" />
+    <link rel="stylesheet" href="spatial.css?v=profile-review-1" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -96,9 +96,9 @@
             <p class="hero-text">I help teams move a mobile product forward when the codebase is difficult to change. My work spans 11+ years across mobile and web, from hands-on development to leading teams and owning releases.</p>
             <p class="hero-context">React Native and native iOS are my core. I also build React and TypeScript frontends.</p>
             <div class="hero-actions">
-              <a class="button primary" href="#projects" data-cta="projects">Explore my work <span aria-hidden="true">↗</span></a>
+              <a class="button primary" href="#work" data-cta="case-studies">Case studies <span aria-hidden="true">↗</span></a>
               <a class="button" href="resume.html" data-cta="resume">View résumé</a>
-              <a class="text-contact" href="#contact" data-cta="contact">Get in touch <span aria-hidden="true">→</span></a>
+              <a class="text-contact" href="#projects" data-cta="projects">Public demos <span aria-hidden="true">→</span></a>
             </div>
             <p class="availability"><span class="status-dot" aria-hidden="true"></span><span>Open to senior / lead roles and contract projects.<br>Indore, India · remote · IST with EU / US overlap.</span></p>
           </div>
@@ -497,11 +497,12 @@
         </div>
         <div class="opportunity-grid"><div><p class="cap-title">For a role</p><p>For a senior or lead role, tell me about the team, the product stage, and what you need this person to own.</p><a class="link-arrow" href="resume.html">Read my résumé →</a></div><div><p class="cap-title">For a project</p><p>For contract work, share what needs to change, the current stack, and any deadline or constraint. We can start by defining a useful first milestone.</p><a class="link-arrow" href="mailto:pushpendramishra35@gmail.com?subject=Engineering%20project">Tell me what you’re building →</a></div></div>
         <div class="contact-actions">
-          <a class="button primary" href="mailto:pushpendramishra35@gmail.com?subject=Engineering%20opportunity" data-cta="email">pushpendramishra35@gmail.com</a>
+          <a class="button primary" href="mailto:pushpendramishra35@gmail.com?subject=Engineering%20opportunity" data-cta="email">Email Pushpendra</a>
           <a class="button" href="resume.html" data-cta="resume">Résumé</a>
           <a class="button" href="https://www.linkedin.com/in/pushpendramishradev/" target="_blank" rel="noopener" data-cta="linkedin">LinkedIn</a>
           <a class="button" href="https://github.com/pushpendramishra35" target="_blank" rel="noopener" data-cta="github">GitHub</a>
         </div>
+        <p class="contact-address"><a href="mailto:pushpendramishra35@gmail.com">pushpendramishra35<wbr>@gmail.com</a></p>
       </section>
     </main>
 
@@ -551,8 +552,21 @@
           var open = nav.classList.toggle("open");
           toggle.setAttribute("aria-expanded", String(open));
           toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+          if (open) nav.querySelector("a").focus();
         });
-        nav.addEventListener("click", function (e) { if (e.target.tagName === "A") close(); });
+        nav.addEventListener("click", function (e) { if (e.target.closest("a")) close(); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && nav.classList.contains("open")) {
+            close();
+            toggle.focus();
+          }
+        });
+        document.addEventListener("click", function (e) {
+          if (!nav.contains(e.target) && !toggle.contains(e.target)) close();
+        });
+        window.matchMedia("(min-width: 1081px)").addEventListener("change", function (e) {
+          if (e.matches) close();
+        });
       })();
 
       // Cookieless conversion signals (GA4-ready dataLayer; no tracker, no cookies)

@@ -879,3 +879,30 @@ article[id] {
 
 .releaselens-card .showcase-preview { background: transparent; }
 .releaselens-card .showcase-phone { border-color: #202c43; background: #202c43; }
+
+/* Keep the primary contact action concise and the address naturally wrappable. */
+.contact-address {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.contact-address a {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: normal;
+  text-underline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .contact-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .contact-actions .primary,
+  .contact-actions .button:last-child {
+    grid-column: 1 / -1;
+  }
+  .contact-address a {
+    padding: 8px 0;
+  }
+}
