@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css?v=memberpass-1" />
+    <link rel="stylesheet" href="spatial.css?v=releaselens-1" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -129,16 +129,35 @@
       </section>
 
       <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
-        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public code for offline work, subscription flows, and the failures in between. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
+        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public code for offline workflows, subscription experiences, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
         <div class="project-grid">
-          <article class="project-card memberpass-card" id="memberpass" aria-labelledby="memberpass-title">
-            <div class="memberpass-media">
-              <a class="project-preview memberpass-preview" href="assets/projects/memberpass-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass desktop screenshot">
+          <article class="project-card showcase-card releaselens-card" id="releaselens" aria-labelledby="releaselens-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/releaselens-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens desktop screenshot">
+                <div class="preview-topline"><span>04 / RELEASE ENGINEERING</span><span>Dashboard + CLI</span></div>
+                <img src="assets/projects/releaselens-desktop.jpg" alt="ReleaseLens dashboard showing six covered checks, two missing requirements, and the evidence inspector" width="1473" height="908" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/releaselens-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens mobile screenshot"><img src="assets/projects/releaselens-mobile.jpg" alt="ReleaseLens phone layout with candidate selection, review summary and release evidence" width="375" height="811" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="releaselens-title">ReleaseLens</h3><span class="project-status">Live workbench + CLI</span></div>
+              <p class="project-promise">Know what’s missing before a release.</p>
+              <p>A release-evidence workbench that flags missing, stale, and wrong-scope checks. Compare candidates, export clear reports, and verify local artifact files with a CLI powered by the same TypeScript core.</p>
+              <ul class="project-tags" aria-label="ReleaseLens technologies"><li>TypeScript</li><li>React</li><li>Node.js</li></ul>
+              <p class="project-proof">38 automated tests · passing GitHub CI · desktop &amp; mobile browser checks</p>
+              <p class="project-boundary">Synthetic demo evidence. Coverage supports review; it does not approve deployments.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/releaselens/" target="_blank" rel="noopener" data-cta="releaselens-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/releaselens" target="_blank" rel="noopener" data-cta="releaselens-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/releaselens/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div>
+            </div>
+          </article>
+          <article class="project-card showcase-card" id="memberpass" aria-labelledby="memberpass-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/memberpass-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass desktop screenshot">
                 <div class="preview-topline"><span>03 / MEMBERSHIP EXPERIENCE</span><span>React + TypeScript</span></div>
                 <img src="assets/projects/memberpass-desktop.jpg" alt="MemberPass desktop app with a Studio Plus membership pass, studio photograph and monthly plans" width="1424" height="1236" loading="lazy" />
                 <span class="preview-expand" aria-hidden="true">↗</span>
               </a>
-              <a class="memberpass-phone" href="assets/projects/memberpass-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass mobile screenshot"><img src="assets/projects/memberpass-mobile.jpg" alt="MemberPass mobile layout with navigation, membership status and management actions" width="375" height="844" loading="lazy" /><span>Mobile view ↗</span></a>
+              <a class="showcase-phone" href="assets/projects/memberpass-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass mobile screenshot"><img src="assets/projects/memberpass-mobile.jpg" alt="MemberPass mobile layout with navigation, membership status and management actions" width="375" height="844" loading="lazy" /><span>Mobile view ↗</span></a>
             </div>
             <div class="project-copy">
               <div class="project-title-row"><h3 id="memberpass-title">MemberPass</h3><span class="project-status">Full-stack web demo</span></div>
@@ -146,7 +165,7 @@
               <p>A studio membership app with server-confirmed checkout, cancellation and resumption, purchase restoration, and an event inspector for duplicate or late notifications.</p>
               <ul class="project-tags" aria-label="MemberPass technologies"><li>React</li><li>TypeScript</li><li>Fastify</li><li>SQLite</li></ul>
               <p class="project-proof">28 automated tests · GitHub CI · desktop &amp; mobile browser checks</p>
-              <p class="memberpass-boundary">Purchases and provider events are simulated. No real charges or native store integration.</p>
+              <p class="project-boundary">Purchases and provider events are simulated. No real charges or native store integration.</p>
               <div class="project-links"><a href="https://github.com/pushpendramishra35/memberpass" target="_blank" rel="noopener" data-cta="memberpass-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/memberpass#run-the-demo" target="_blank" rel="noopener">Demo &amp; setup →</a><a href="https://github.com/pushpendramishra35/memberpass/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div>
             </div>
           </article>

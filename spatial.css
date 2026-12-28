@@ -357,35 +357,35 @@ article[id] {
   gap: 26px;
   perspective: 1600px;
 }
-.project-card.memberpass-card {
+.project-card.showcase-card {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
 }
-.memberpass-media {
+.showcase-media {
   position: relative;
   min-width: 0;
   min-height: 390px;
   background: #e9eddf;
   padding-bottom: 28px;
 }
-.memberpass-preview {
+.showcase-preview {
   height: 100%;
   padding: 22px 40px 0 22px;
   border-bottom: 0;
   background: transparent;
 }
-.memberpass-preview img {
+.showcase-preview img {
   aspect-ratio: 1.2;
   height: 100%;
   max-height: 430px;
   border-radius: 7px;
 }
-.memberpass-preview .preview-expand {
+.showcase-preview .preview-expand {
   bottom: 38px;
   right: 58px;
 }
-.memberpass-phone {
+.showcase-phone {
   position: absolute;
   right: 17px;
   bottom: 17px;
@@ -399,65 +399,65 @@ article[id] {
   box-shadow: 0 10px 25px #14202e30;
   text-decoration: none;
 }
-.memberpass-phone img {
+.showcase-phone img {
   width: 100%;
   height: auto;
   display: block;
   border-radius: 11px 11px 0 0;
 }
-.memberpass-phone span {
+.showcase-phone span {
   display: block;
   text-align: center;
   font: 9px/1.5 var(--mono);
   padding: 5px 0 3px;
 }
-.memberpass-card .project-copy {
+.showcase-card .project-copy {
   padding: 30px;
 }
-.memberpass-card .project-title-row h3 {
+.showcase-card .project-title-row h3 {
   font-size: 29px;
 }
-.project-copy .memberpass-boundary {
+.project-copy .project-boundary {
   margin: 0 0 22px;
   font-size: 12px;
 }
 @media (max-width: 900px) {
-  .project-card.memberpass-card {
+  .project-card.showcase-card {
     grid-template-columns: 1fr;
   }
-  .memberpass-media {
+  .showcase-media {
     min-height: 0;
     padding-bottom: 24px;
   }
-  .memberpass-preview {
+  .showcase-preview {
     padding-right: 65px;
   }
-  .memberpass-preview img {
+  .showcase-preview img {
     height: auto;
     aspect-ratio: 1.6;
   }
 }
 @media (max-width: 480px) {
-  .memberpass-card .project-copy {
+  .showcase-card .project-copy {
     padding: 22px;
   }
-  .memberpass-preview {
+  .showcase-preview {
     padding: 17px 40px 0 17px;
   }
-  .memberpass-preview img {
+  .showcase-preview img {
     aspect-ratio: 1.2;
   }
-  .memberpass-phone {
+  .showcase-phone {
     width: 78px;
     right: 12px;
     bottom: 12px;
     border-width: 4px;
     border-radius: 12px;
   }
-  .memberpass-phone span {
+  .showcase-phone span {
     font-size: 7px;
   }
-  .memberpass-card .project-title-row h3 {
+  .showcase-card .project-title-row h3 {
     font-size: 25px;
   }
 }
@@ -871,3 +871,11 @@ article[id] {
     transform: none !important;
   }
 }
+
+/* ReleaseLens shares the featured-project layout with its own evidence-workbench palette. */
+.releaselens-card .showcase-media { background: #e6ebf5; }
+.releaselens-card .preview-topline { color: #4b5d7d; }
+.showcase-phone img { aspect-ratio: 375 / 780; object-fit: cover; object-position: top; }
+
+.releaselens-card .showcase-preview { background: transparent; }
+.releaselens-card .showcase-phone { border-color: #202c43; background: #202c43; }
