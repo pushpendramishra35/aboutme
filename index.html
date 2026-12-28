@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css" />
+    <link rel="stylesheet" href="spatial.css?v=memberpass-1" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -129,8 +129,27 @@
       </section>
 
       <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
-        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">These samples make my engineering choices visible: what survives a restart, how retries behave, and what happens when two edits disagree.</p></div>
+        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public code for offline work, subscription flows, and the failures in between. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
         <div class="project-grid">
+          <article class="project-card memberpass-card" id="memberpass" aria-labelledby="memberpass-title">
+            <div class="memberpass-media">
+              <a class="project-preview memberpass-preview" href="assets/projects/memberpass-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass desktop screenshot">
+                <div class="preview-topline"><span>03 / MEMBERSHIP EXPERIENCE</span><span>React + TypeScript</span></div>
+                <img src="assets/projects/memberpass-desktop.jpg" alt="MemberPass desktop app with a Studio Plus membership pass, studio photograph and monthly plans" width="1424" height="1236" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="memberpass-phone" href="assets/projects/memberpass-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass mobile screenshot"><img src="assets/projects/memberpass-mobile.jpg" alt="MemberPass mobile layout with navigation, membership status and management actions" width="375" height="844" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="memberpass-title">MemberPass</h3><span class="project-status">Full-stack web demo</span></div>
+              <p class="project-promise">A calm interface. Careful subscription logic.</p>
+              <p>A studio membership app with server-confirmed checkout, cancellation and resumption, purchase restoration, and an event inspector for duplicate or late notifications.</p>
+              <ul class="project-tags" aria-label="MemberPass technologies"><li>React</li><li>TypeScript</li><li>Fastify</li><li>SQLite</li></ul>
+              <p class="project-proof">28 automated tests · GitHub CI · desktop &amp; mobile browser checks</p>
+              <p class="memberpass-boundary">Purchases and provider events are simulated. No real charges or native store integration.</p>
+              <div class="project-links"><a href="https://github.com/pushpendramishra35/memberpass" target="_blank" rel="noopener" data-cta="memberpass-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/memberpass#run-the-demo" target="_blank" rel="noopener">Demo &amp; setup →</a><a href="https://github.com/pushpendramishra35/memberpass/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div>
+            </div>
+          </article>
           <article class="project-card" id="fieldops" aria-labelledby="fieldops-title">
             <a class="project-preview fieldops-preview" href="assets/projects/fieldops-desktop.png" target="_blank" rel="noopener" aria-label="Open the full FieldOps screenshot"><div class="preview-topline"><span>01 / MOBILE SYSTEMS</span><span>React Native + Expo</span></div><img src="assets/projects/fieldops-desktop.png" alt="FieldOps desktop demo with work orders, inspection status, and an offline workflow" width="1440" height="1000" loading="lazy" /><span class="preview-expand" aria-hidden="true">↗</span></a>
             <div class="project-copy"><div class="project-title-row"><h3 id="fieldops-title">FieldOps Mobile</h3><span class="project-status">Public sample</span></div><p class="project-promise">Work continues when the connection doesn’t.</p><p>Offline inspections with photos, a persisted device queue, safe retries after a lost response, and a clear choice when versions conflict.</p><ul class="project-tags" aria-label="FieldOps technologies"><li>React Native</li><li>TypeScript</li><li>Expo</li></ul><p class="project-proof">16 core/API tests · 4 browser workflows · CI on Node 22 &amp; 24</p><div class="project-links"><a href="https://github.com/pushpendramishra35/fieldops-mobile" target="_blank" rel="noopener" data-cta="fieldops-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/fieldops-mobile#run-the-demo" target="_blank" rel="noopener">Demo &amp; setup →</a><a href="https://github.com/pushpendramishra35/fieldops-mobile/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div></div>

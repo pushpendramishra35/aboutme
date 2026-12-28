@@ -357,6 +357,110 @@ article[id] {
   gap: 26px;
   perspective: 1600px;
 }
+.project-card.memberpass-card {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.memberpass-media {
+  position: relative;
+  min-width: 0;
+  min-height: 390px;
+  background: #e9eddf;
+  padding-bottom: 28px;
+}
+.memberpass-preview {
+  height: 100%;
+  padding: 22px 40px 0 22px;
+  border-bottom: 0;
+  background: transparent;
+}
+.memberpass-preview img {
+  aspect-ratio: 1.2;
+  height: 100%;
+  max-height: 430px;
+  border-radius: 7px;
+}
+.memberpass-preview .preview-expand {
+  bottom: 38px;
+  right: 58px;
+}
+.memberpass-phone {
+  position: absolute;
+  right: 17px;
+  bottom: 17px;
+  width: 110px;
+  display: block;
+  border: 5px solid #25332b;
+  border-radius: 17px;
+  overflow: hidden;
+  background: #25332b;
+  color: #fff;
+  box-shadow: 0 10px 25px #14202e30;
+  text-decoration: none;
+}
+.memberpass-phone img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 11px 11px 0 0;
+}
+.memberpass-phone span {
+  display: block;
+  text-align: center;
+  font: 9px/1.5 var(--mono);
+  padding: 5px 0 3px;
+}
+.memberpass-card .project-copy {
+  padding: 30px;
+}
+.memberpass-card .project-title-row h3 {
+  font-size: 29px;
+}
+.project-copy .memberpass-boundary {
+  margin: 0 0 22px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .project-card.memberpass-card {
+    grid-template-columns: 1fr;
+  }
+  .memberpass-media {
+    min-height: 0;
+    padding-bottom: 24px;
+  }
+  .memberpass-preview {
+    padding-right: 65px;
+  }
+  .memberpass-preview img {
+    height: auto;
+    aspect-ratio: 1.6;
+  }
+}
+@media (max-width: 480px) {
+  .memberpass-card .project-copy {
+    padding: 22px;
+  }
+  .memberpass-preview {
+    padding: 17px 40px 0 17px;
+  }
+  .memberpass-preview img {
+    aspect-ratio: 1.2;
+  }
+  .memberpass-phone {
+    width: 78px;
+    right: 12px;
+    bottom: 12px;
+    border-width: 4px;
+    border-radius: 12px;
+  }
+  .memberpass-phone span {
+    font-size: 7px;
+  }
+  .memberpass-card .project-title-row h3 {
+    font-size: 25px;
+  }
+}
 .project-card {
   display: flex;
   flex-direction: column;
