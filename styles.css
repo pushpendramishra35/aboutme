@@ -172,7 +172,7 @@ h1, h2, h3 { color: var(--heading); margin: 0; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.section-head h2 {
+.section-head h2, .work-intro h2 {
   font-size: clamp(26px, 3.4vw, 38px);
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -528,6 +528,7 @@ pre { overflow-x: auto; margin: 0; padding: 18px; background: #0f172a; border-ra
 .resume-meta article { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .resume-meta h2, .resume-section h2 { margin: 0 0 10px; font-size: 18px; color: var(--heading); }
 .resume-meta p, .resume-section p, .resume-section li { color: var(--muted); }
+.resume-meta a { overflow-wrap: anywhere; }
 .resume-section { padding: 26px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .resume-section ul { margin: 0; padding-left: 20px; }
 .resume-section li + li { margin-top: 8px; }
