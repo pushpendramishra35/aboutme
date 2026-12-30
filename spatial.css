@@ -906,3 +906,9 @@ article[id] {
     padding: 8px 0;
   }
 }
+
+/* SettleDesk uses the shared project composition with its emerald product palette. */
+.settledesk-card .showcase-media { background: #e3eee9; }
+.settledesk-card .showcase-preview { background: transparent; }
+.settledesk-card .preview-topline { color: #345e50; }
+.settledesk-card .showcase-phone { border-color: #173e33; background: #173e33; }

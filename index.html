@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css?v=profile-review-1" />
+    <link rel="stylesheet" href="spatial.css?v=settledesk-1" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -129,8 +129,27 @@
       </section>
 
       <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
-        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public code for offline workflows, subscription experiences, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
+        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for payment operations, offline workflows, subscription experiences, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
         <div class="project-grid">
+          <article class="project-card showcase-card settledesk-card" id="settledesk" aria-labelledby="settledesk-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/settledesk-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk desktop screenshot">
+                <div class="preview-topline"><span>05 / FINTECH OPERATIONS</span><span>Payments + settlements</span></div>
+                <img src="assets/projects/settledesk-desktop.jpg" alt="SettleDesk merchant dashboard with an emerald balance card, payment volume and settlement status" width="1424" height="1192" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/settledesk-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk mobile screenshot"><img src="assets/projects/settledesk-mobile.jpg" alt="SettleDesk mobile payment sheet with the amount, processor fee, available funds and refund controls" width="375" height="811" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="settledesk-title">SettleDesk</h3><span class="project-status">Live fintech demo</span></div>
+              <p class="project-promise">Money in. Clarity out.</p>
+              <p>A merchant workbench I built to make payment states easier to follow. Collect invoices, separate pending funds from spendable balances, issue partial refunds, and recover failed payouts without losing the audit trail.</p>
+              <ul class="project-tags" aria-label="SettleDesk technologies"><li>TypeScript</li><li>React</li><li>IndexedDB</li></ul>
+              <p class="project-proof">35 public demo tests · passing GitHub CI · desktop &amp; mobile browser checks</p>
+              <p class="project-boundary">Synthetic USD transactions. Public browser demo; full development source is private.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/settledesk-demo/" target="_blank" rel="noopener" data-cta="settledesk-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/settledesk-demo" target="_blank" rel="noopener" data-cta="settledesk-source">Demo source ↗</a><a href="https://github.com/pushpendramishra35/settledesk-demo/blob/main/docs/demo.md" target="_blank" rel="noopener">Walkthrough</a></div>
+            </div>
+          </article>
           <article class="project-card showcase-card releaselens-card" id="releaselens" aria-labelledby="releaselens-title">
             <div class="showcase-media">
               <a class="project-preview showcase-preview" href="assets/projects/releaselens-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens desktop screenshot">
@@ -178,7 +197,7 @@
             <div class="project-copy"><div class="project-title-row"><h3 id="diagnostics-title">Offline Diagnostics</h3><span class="project-status">TypeScript library</span></div><p class="project-promise">Understand the queue. Keep payloads private.</p><p>A small observer for offline work: bounded event history, typed states, and support reports that leave out notes, photos, and original operation IDs.</p><ul class="project-tags" aria-label="Offline Diagnostics technologies"><li>TypeScript</li><li>ESM + CommonJS</li><li>React adapter</li></ul><p class="project-proof">6 core tests · installed-package checks · zero runtime dependencies</p><div class="project-links"><a href="https://github.com/pushpendramishra35/offline-diagnostics" target="_blank" rel="noopener" data-cta="diagnostics-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/offline-diagnostics#try-it" target="_blank" rel="noopener">Workbench &amp; setup →</a><a href="https://github.com/pushpendramishra35/offline-diagnostics/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div></div>
           </article>
         </div>
-        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. MemberPass and FieldOps open as live demos. The other samples document setup and validation limits in their repositories.</p>
+        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
       </section>
 
       <!-- ============ EXPERIENCE ============ -->
