@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css?v=settledesk-1" />
+    <link rel="stylesheet" href="spatial.css?v=staypaw-1" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -130,8 +130,27 @@
       </section>
 
       <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
-        <div class="section-head project-section-head"><div><p class="eyebrow">Open source / built to inspect</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for payment operations, offline workflows, subscription experiences, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
+        <div class="section-head project-section-head"><div><p class="eyebrow">Engineering samples / built to explore</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for mobile products, payment operations, offline workflows, subscriptions, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
         <div class="project-grid">
+          <article class="project-card showcase-card staypaw-card" id="staypaw" aria-labelledby="staypaw-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/staypaw-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw desktop screenshot">
+                <div class="preview-topline"><span>06 / EXPO MOBILE</span><span>Booking → care → pickup</span></div>
+                <img src="assets/projects/staypaw-desktop.jpg" alt="StayPaw desktop home with a 3D pet diorama, a saved reservation and boarding and daycare options" width="1440" height="888" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/staypaw-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw mobile booking screenshot"><img src="assets/projects/staypaw-mobile.jpg" alt="StayPaw Expo mobile booking sheet with pet selection, dates, enrichment and a quoted total" width="390" height="843" loading="lazy" /><span>Booking sheet ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="staypaw-title">StayPaw</h3><span class="project-status">Expo app · live web demo</span></div>
+              <p class="project-promise">Good days. Happy stays.</p>
+              <p>I built StayPaw around the whole stay: booking and deposits, care updates that survive a restart, and an authorized pickup. Customers, staff and managers share the same typed workflow in an Expo monorepo.</p>
+              <ul class="project-tags" aria-label="StayPaw technologies"><li>Expo</li><li>React Native</li><li>TypeScript</li><li>SQLite</li></ul>
+              <p class="project-proof">46 automated tests · passing CI · Android &amp; iOS bundle exports</p>
+              <p class="project-boundary">Test-only stays and payments. Expo Web demo; full source is private. Native-device QA remains.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/staypaw-demo/" target="_blank" rel="noopener" data-cta="staypaw-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/staypaw-demo#try-every-perspective" target="_blank" rel="noopener" data-cta="staypaw-overview">Demo overview ↗</a></div>
+            </div>
+          </article>
           <article class="project-card showcase-card settledesk-card" id="settledesk" aria-labelledby="settledesk-title">
             <div class="showcase-media">
               <a class="project-preview showcase-preview" href="assets/projects/settledesk-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk desktop screenshot">
@@ -198,7 +217,7 @@
             <div class="project-copy"><div class="project-title-row"><h3 id="diagnostics-title">Offline Diagnostics</h3><span class="project-status">TypeScript library</span></div><p class="project-promise">Understand the queue. Keep payloads private.</p><p>A small observer for offline work: bounded event history, typed states, and support reports that leave out notes, photos, and original operation IDs.</p><ul class="project-tags" aria-label="Offline Diagnostics technologies"><li>TypeScript</li><li>ESM + CommonJS</li><li>React adapter</li></ul><p class="project-proof">6 core tests · installed-package checks · zero runtime dependencies</p><div class="project-links"><a href="https://github.com/pushpendramishra35/offline-diagnostics" target="_blank" rel="noopener" data-cta="diagnostics-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/offline-diagnostics#try-it" target="_blank" rel="noopener">Workbench &amp; setup →</a><a href="https://github.com/pushpendramishra35/offline-diagnostics/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div></div>
           </article>
         </div>
-        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
+        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. StayPaw, SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
       </section>
 
       <!-- ============ EXPERIENCE ============ -->

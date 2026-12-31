@@ -912,3 +912,11 @@ article[id] {
 .settledesk-card .showcase-preview { background: transparent; }
 .settledesk-card .preview-topline { color: #345e50; }
 .settledesk-card .showcase-phone { border-color: #173e33; background: #173e33; }
+
+
+/* StayPaw pairs the shared project layout with its cream and pine identity. */
+.staypaw-card .showcase-media { background: #e7eddf; }
+.staypaw-card .showcase-preview { background: transparent; }
+.staypaw-card .preview-topline { color: #173f35; }
+.staypaw-card .showcase-phone { border-color: #173f35; background: #173f35; }
+.staypaw-card .showcase-phone img { aspect-ratio: 390 / 843; object-fit: contain; }
