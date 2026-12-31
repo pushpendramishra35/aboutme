@@ -492,9 +492,10 @@ article[id] {
 }
 .preview-topline {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
-  font: 8px/1.5 var(--mono);
+  font: 11px/1.5 var(--mono);
   color: #3c5548;
   margin-bottom: 17px;
 }
@@ -541,7 +542,7 @@ article[id] {
   letter-spacing: -0.035em;
 }
 .project-status {
-  font: 9px/1.4 var(--mono);
+  font: 11px/1.4 var(--mono);
   padding: 5px 7px;
   background: var(--accent-soft);
   color: var(--accent-2);
@@ -568,14 +569,14 @@ article[id] {
   margin: 20px 0 0;
 }
 .project-tags li {
-  font: 10px/1.5 var(--mono);
+  font: 11px/1.5 var(--mono);
   padding: 4px 7px;
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--text);
 }
 .project-copy .project-proof {
-  font: 10px/1.8 var(--mono);
+  font: 12px/1.8 var(--mono);
   color: var(--muted);
   margin: 17px 0 20px;
 }
@@ -920,3 +921,9 @@ article[id] {
 .staypaw-card .preview-topline { color: #173f35; }
 .staypaw-card .showcase-phone { border-color: #173f35; background: #173f35; }
 .staypaw-card .showcase-phone img { aspect-ratio: 390 / 843; object-fit: contain; }
+
+.hero-actions .text-contact {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

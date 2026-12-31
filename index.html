@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css?v=staypaw-1" />
+    <link rel="stylesheet" href="spatial.css?v=portfolio-review-2" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -67,10 +67,10 @@
         <span class="brand-name">Pushpendra Mishra</span>
       </a>
       <nav class="nav" id="primary-nav" aria-label="Primary">
-        <a href="#projects">Projects</a>
         <a href="#work">Case studies</a>
-        <a href="#capabilities">Capabilities</a>
         <a href="#experience">Experience</a>
+        <a href="#projects">Public demos</a>
+        <a href="#capabilities">Capabilities</a>
         <a href="#about">About</a>
         <a href="#contact">Contact</a>
       </nav>
@@ -99,7 +99,7 @@
             <div class="hero-actions">
               <a class="button primary" href="#work" data-cta="case-studies">Case studies <span aria-hidden="true">↗</span></a>
               <a class="button" href="resume.html" data-cta="resume">View résumé</a>
-              <a class="text-contact" href="#projects" data-cta="projects">Public demos <span aria-hidden="true">→</span></a>
+              <a class="text-contact" href="#contact" data-cta="project-inquiry">Discuss a project <span aria-hidden="true">→</span></a>
             </div>
             <p class="availability"><span class="status-dot" aria-hidden="true"></span><span>Open to senior / lead roles and contract projects.<br>Indore, India · remote · IST with EU / US overlap.</span></p>
           </div>
@@ -127,152 +127,6 @@
           <div><dt>2d&thinsp;&rarr;&thinsp;2h</dt><dd>release turnaround, automated with Fastlane</dd></div>
           <div><dt>99%+</dt><dd>BLE reconnect reliability in the field</dd></div>
         </dl>
-      </section>
-
-      <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
-        <div class="section-head project-section-head"><div><p class="eyebrow">Engineering samples / built to explore</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for mobile products, payment operations, offline workflows, subscriptions, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
-        <div class="project-grid">
-          <article class="project-card showcase-card staypaw-card" id="staypaw" aria-labelledby="staypaw-title">
-            <div class="showcase-media">
-              <a class="project-preview showcase-preview" href="assets/projects/staypaw-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw desktop screenshot">
-                <div class="preview-topline"><span>06 / EXPO MOBILE</span><span>Booking → care → pickup</span></div>
-                <img src="assets/projects/staypaw-desktop.jpg" alt="StayPaw desktop home with a 3D pet diorama, a saved reservation and boarding and daycare options" width="1440" height="888" loading="lazy" />
-                <span class="preview-expand" aria-hidden="true">↗</span>
-              </a>
-              <a class="showcase-phone" href="assets/projects/staypaw-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw mobile booking screenshot"><img src="assets/projects/staypaw-mobile.jpg" alt="StayPaw Expo mobile booking sheet with pet selection, dates, enrichment and a quoted total" width="390" height="843" loading="lazy" /><span>Booking sheet ↗</span></a>
-            </div>
-            <div class="project-copy">
-              <div class="project-title-row"><h3 id="staypaw-title">StayPaw</h3><span class="project-status">Expo app · live web demo</span></div>
-              <p class="project-promise">Good days. Happy stays.</p>
-              <p>I built StayPaw around the whole stay: booking and deposits, care updates that survive a restart, and an authorized pickup. Customers, staff and managers share the same typed workflow in an Expo monorepo.</p>
-              <ul class="project-tags" aria-label="StayPaw technologies"><li>Expo</li><li>React Native</li><li>TypeScript</li><li>SQLite</li></ul>
-              <p class="project-proof">46 automated tests · passing CI · Android &amp; iOS bundle exports</p>
-              <p class="project-boundary">Test-only stays and payments. Expo Web demo; full source is private. Native-device QA remains.</p>
-              <div class="project-links"><a href="https://pushpendramishra35.github.io/staypaw-demo/" target="_blank" rel="noopener" data-cta="staypaw-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/staypaw-demo#try-every-perspective" target="_blank" rel="noopener" data-cta="staypaw-overview">Demo overview ↗</a></div>
-            </div>
-          </article>
-          <article class="project-card showcase-card settledesk-card" id="settledesk" aria-labelledby="settledesk-title">
-            <div class="showcase-media">
-              <a class="project-preview showcase-preview" href="assets/projects/settledesk-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk desktop screenshot">
-                <div class="preview-topline"><span>05 / FINTECH OPERATIONS</span><span>Payments + settlements</span></div>
-                <img src="assets/projects/settledesk-desktop.jpg" alt="SettleDesk merchant dashboard with an emerald balance card, payment volume and settlement status" width="1424" height="1192" loading="lazy" />
-                <span class="preview-expand" aria-hidden="true">↗</span>
-              </a>
-              <a class="showcase-phone" href="assets/projects/settledesk-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk mobile screenshot"><img src="assets/projects/settledesk-mobile.jpg" alt="SettleDesk mobile payment sheet with the amount, processor fee, available funds and refund controls" width="375" height="811" loading="lazy" /><span>Mobile view ↗</span></a>
-            </div>
-            <div class="project-copy">
-              <div class="project-title-row"><h3 id="settledesk-title">SettleDesk</h3><span class="project-status">Live fintech demo</span></div>
-              <p class="project-promise">Money in. Clarity out.</p>
-              <p>A merchant workbench I built to make payment states easier to follow. Collect invoices, separate pending funds from spendable balances, issue partial refunds, and recover failed payouts without losing the audit trail.</p>
-              <ul class="project-tags" aria-label="SettleDesk technologies"><li>TypeScript</li><li>React</li><li>IndexedDB</li></ul>
-              <p class="project-proof">35 automated tests · desktop &amp; mobile browser checks</p>
-              <p class="project-boundary">Synthetic USD transactions. Public browser demo; the source code is private.</p>
-              <div class="project-links"><a href="https://pushpendramishra35.github.io/settledesk-demo/" target="_blank" rel="noopener" data-cta="settledesk-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/settledesk-demo/blob/main/docs/demo.md" target="_blank" rel="noopener">Walkthrough</a></div>
-            </div>
-          </article>
-          <article class="project-card showcase-card releaselens-card" id="releaselens" aria-labelledby="releaselens-title">
-            <div class="showcase-media">
-              <a class="project-preview showcase-preview" href="assets/projects/releaselens-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens desktop screenshot">
-                <div class="preview-topline"><span>04 / RELEASE ENGINEERING</span><span>Dashboard + CLI</span></div>
-                <img src="assets/projects/releaselens-desktop.jpg" alt="ReleaseLens dashboard showing six covered checks, two missing requirements, and the evidence inspector" width="1473" height="908" loading="lazy" />
-                <span class="preview-expand" aria-hidden="true">↗</span>
-              </a>
-              <a class="showcase-phone" href="assets/projects/releaselens-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens mobile screenshot"><img src="assets/projects/releaselens-mobile.jpg" alt="ReleaseLens phone layout with candidate selection, review summary and release evidence" width="375" height="811" loading="lazy" /><span>Mobile view ↗</span></a>
-            </div>
-            <div class="project-copy">
-              <div class="project-title-row"><h3 id="releaselens-title">ReleaseLens</h3><span class="project-status">Live workbench + CLI</span></div>
-              <p class="project-promise">Know what’s missing before a release.</p>
-              <p>A release-evidence workbench that flags missing, stale, and wrong-scope checks. Compare candidates, export clear reports, and verify local artifact files with a CLI powered by the same TypeScript core.</p>
-              <ul class="project-tags" aria-label="ReleaseLens technologies"><li>TypeScript</li><li>React</li><li>Node.js</li></ul>
-              <p class="project-proof">38 automated tests · passing GitHub CI · desktop &amp; mobile browser checks</p>
-              <p class="project-boundary">Synthetic demo evidence. Coverage supports review; it does not approve deployments.</p>
-              <div class="project-links"><a href="https://pushpendramishra35.github.io/releaselens/" target="_blank" rel="noopener" data-cta="releaselens-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/releaselens" target="_blank" rel="noopener" data-cta="releaselens-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/releaselens/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div>
-            </div>
-          </article>
-          <article class="project-card showcase-card" id="memberpass" aria-labelledby="memberpass-title">
-            <div class="showcase-media">
-              <a class="project-preview showcase-preview" href="assets/projects/memberpass-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass desktop screenshot">
-                <div class="preview-topline"><span>03 / MEMBERSHIP EXPERIENCE</span><span>React + TypeScript</span></div>
-                <img src="assets/projects/memberpass-desktop.jpg" alt="MemberPass desktop app with a Studio Plus membership pass, studio photograph and monthly plans" width="1424" height="1236" loading="lazy" />
-                <span class="preview-expand" aria-hidden="true">↗</span>
-              </a>
-              <a class="showcase-phone" href="assets/projects/memberpass-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass mobile screenshot"><img src="assets/projects/memberpass-mobile.jpg" alt="MemberPass mobile layout with navigation, membership status and management actions" width="375" height="844" loading="lazy" /><span>Mobile view ↗</span></a>
-            </div>
-            <div class="project-copy">
-              <div class="project-title-row"><h3 id="memberpass-title">MemberPass</h3><span class="project-status">Full-stack web demo</span></div>
-              <p class="project-promise">A calm interface. Careful subscription logic.</p>
-              <p>A studio membership app with server-confirmed checkout, cancellation and resumption, purchase restoration, and an event inspector for duplicate or late notifications.</p>
-              <ul class="project-tags" aria-label="MemberPass technologies"><li>React</li><li>TypeScript</li><li>Fastify</li><li>SQLite</li></ul>
-              <p class="project-proof">34 automated tests · desktop &amp; mobile browser checks</p>
-              <p class="project-boundary">Purchases and provider events are simulated. No real charges or native store integration. The live demo runs entirely in your browser.</p>
-              <div class="project-links"><a href="demos/memberpass/" target="_blank" rel="noopener" data-cta="memberpass-demo">Open live demo ↗</a></div>
-            </div>
-          </article>
-          <article class="project-card" id="fieldops" aria-labelledby="fieldops-title">
-            <a class="project-preview fieldops-preview" href="assets/projects/fieldops-desktop.png" target="_blank" rel="noopener" aria-label="Open the full FieldOps screenshot"><div class="preview-topline"><span>01 / MOBILE SYSTEMS</span><span>React Native + Expo</span></div><img src="assets/projects/fieldops-desktop.png" alt="FieldOps desktop demo with work orders, inspection status, and an offline workflow" width="1440" height="1000" loading="lazy" /><span class="preview-expand" aria-hidden="true">↗</span></a>
-            <div class="project-copy"><div class="project-title-row"><h3 id="fieldops-title">FieldOps Mobile</h3><span class="project-status">Live demo</span></div><p class="project-promise">Work continues when the connection doesn’t.</p><p>Offline inspections with photos, a persisted device queue, safe retries after a lost response, and a clear choice when versions conflict.</p><ul class="project-tags" aria-label="FieldOps technologies"><li>React Native</li><li>TypeScript</li><li>Expo</li></ul><p class="project-proof">30 automated tests · desktop &amp; mobile browser checks</p><div class="project-links"><a href="demos/fieldops/" target="_blank" rel="noopener" data-cta="fieldops-demo">Open live demo ↗</a><a href="demos/fieldops/handover/" target="_blank" rel="noopener" data-cta="fieldops-handover-demo">Try a home inspection ↗</a></div></div>
-          </article>
-          <article class="project-card" id="offline-diagnostics" aria-labelledby="diagnostics-title">
-            <a class="project-preview diagnostics-preview" href="assets/projects/offline-diagnostics.jpg" target="_blank" rel="noopener" aria-label="Open the full Offline Diagnostics screenshot"><div class="preview-topline"><span>02 / DEVELOPER TOOLING</span><span>Framework-independent</span></div><img src="assets/projects/offline-diagnostics.jpg" alt="Offline Diagnostics workbench showing retry transitions and a payload-free support report" width="1425" height="878" loading="lazy" /><span class="preview-expand" aria-hidden="true">↗</span></a>
-            <div class="project-copy"><div class="project-title-row"><h3 id="diagnostics-title">Offline Diagnostics</h3><span class="project-status">TypeScript library</span></div><p class="project-promise">Understand the queue. Keep payloads private.</p><p>A small observer for offline work: bounded event history, typed states, and support reports that leave out notes, photos, and original operation IDs.</p><ul class="project-tags" aria-label="Offline Diagnostics technologies"><li>TypeScript</li><li>ESM + CommonJS</li><li>React adapter</li></ul><p class="project-proof">6 core tests · installed-package checks · zero runtime dependencies</p><div class="project-links"><a href="https://github.com/pushpendramishra35/offline-diagnostics" target="_blank" rel="noopener" data-cta="diagnostics-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/offline-diagnostics#try-it" target="_blank" rel="noopener">Workbench &amp; setup →</a><a href="https://github.com/pushpendramishra35/offline-diagnostics/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div></div>
-          </article>
-        </div>
-        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. StayPaw, SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
-      </section>
-
-      <!-- ============ EXPERIENCE ============ -->
-      <section class="section" id="experience">
-        <div class="section-head">
-          <p class="eyebrow">Experience</p>
-          <h2>Experience across products and teams.</h2>
-          <p class="section-sub">The scope behind the work: product delivery, technical leadership, and responsibility for what reaches users.</p>
-        </div>
-        <ol class="timeline">
-          <li>
-            <div class="tl-meta">
-              <span class="tl-role">Lead Software Engineer</span>
-              <span class="tl-org">Treebo (Hotel Superhero Tech)</span>
-            </div>
-            <div class="tl-body">
-              <h3>React Native modernization &amp; release ownership</h3>
-              <p>Led modernization of the hospitality app while it continued shipping. My scope included native compatibility, store releases, and code-review and pre-release standards for a six-engineer team. The upgrade and reliability decisions are detailed in the case studies below.</p>
-              <p class="tl-tech">React Native · TurboModules · Swift · Kotlin · Fastlane · Crashlytics</p>
-            </div>
-          </li>
-          <li>
-            <div class="tl-meta">
-              <span class="tl-role">Lead Software Engineer</span>
-              <span class="tl-org">Deltec Bank &amp; Trust</span>
-            </div>
-            <div class="tl-body">
-              <h3>Retail &amp; corporate banking platform (mobile + web)</h3>
-              <p>Led five engineers building a retail and corporate banking platform across mobile and web. Shared components and a monorepo supported both surfaces; security work continued through penetration testing and release.</p>
-              <p class="tl-tech">React Native · React · Monorepo · Certificate pinning · Auth0</p>
-            </div>
-          </li>
-          <li>
-            <div class="tl-meta">
-              <span class="tl-role">Lead Software Engineer</span>
-              <span class="tl-org">Eze Castle Integration</span>
-            </div>
-            <div class="tl-body">
-              <h3>Client products, native depth &amp; reusable systems</h3>
-              <p>Worked across client products and built a typed component library reused by later teams. On Babyation, I led delivery of the app that controls connected hardware; on Emogo, I shipped native iOS in Swift and Objective-C.</p>
-              <p class="tl-tech">React · React Native · Swift · Objective-C · BLE · Firebase</p>
-            </div>
-          </li>
-          <li>
-            <div class="tl-meta">
-              <span class="tl-role">Software Engineer</span>
-              <span class="tl-org">Syscraft Information System</span>
-            </div>
-            <div class="tl-body">
-              <h3>Customer-facing UIs &amp; internal tooling</h3>
-              <p>Delivered customer-facing interfaces and internal tooling, with performance-critical optimization and production defect resolution.</p>
-              <p class="tl-tech">JavaScript · React · Performance</p>
-            </div>
-          </li>
-        </ol>
       </section>
 
       <!-- ============ SELECTED ENGINEERING WORK ============ -->
@@ -421,6 +275,152 @@
             </a>
           </div>
         </div>
+      </section>
+
+      <!-- ============ EXPERIENCE ============ -->
+      <section class="section" id="experience">
+        <div class="section-head">
+          <p class="eyebrow">Experience</p>
+          <h2>Experience across products and teams.</h2>
+          <p class="section-sub">The scope behind the work: product delivery, technical leadership, and responsibility for what reaches users.</p>
+        </div>
+        <ol class="timeline">
+          <li>
+            <div class="tl-meta">
+              <span class="tl-role">Lead Software Engineer</span>
+              <span class="tl-org">Treebo (Hotel Superhero Tech)</span>
+            </div>
+            <div class="tl-body">
+              <h3>React Native modernization &amp; release ownership</h3>
+              <p>Led modernization of the hospitality app while it continued shipping. My scope included native compatibility, store releases, and code-review and pre-release standards for a six-engineer team. The upgrade and reliability decisions are detailed in the case studies.</p>
+              <p class="tl-tech">React Native · TurboModules · Swift · Kotlin · Fastlane · Crashlytics</p>
+            </div>
+          </li>
+          <li>
+            <div class="tl-meta">
+              <span class="tl-role">Lead Software Engineer</span>
+              <span class="tl-org">Deltec Bank &amp; Trust</span>
+            </div>
+            <div class="tl-body">
+              <h3>Retail &amp; corporate banking platform (mobile + web)</h3>
+              <p>Led five engineers building a retail and corporate banking platform across mobile and web. Shared components and a monorepo supported both surfaces; security work continued through penetration testing and release.</p>
+              <p class="tl-tech">React Native · React · Monorepo · Certificate pinning · Auth0</p>
+            </div>
+          </li>
+          <li>
+            <div class="tl-meta">
+              <span class="tl-role">Lead Software Engineer</span>
+              <span class="tl-org">Eze Castle Integration</span>
+            </div>
+            <div class="tl-body">
+              <h3>Client products, native depth &amp; reusable systems</h3>
+              <p>Worked across client products and built a typed component library reused by later teams. On Babyation, I led delivery of the app that controls connected hardware; on Emogo, I shipped native iOS in Swift and Objective-C.</p>
+              <p class="tl-tech">React · React Native · Swift · Objective-C · BLE · Firebase</p>
+            </div>
+          </li>
+          <li>
+            <div class="tl-meta">
+              <span class="tl-role">Software Engineer</span>
+              <span class="tl-org">Syscraft Information System</span>
+            </div>
+            <div class="tl-body">
+              <h3>Customer-facing UIs &amp; internal tooling</h3>
+              <p>Delivered customer-facing interfaces and internal tooling, with performance-critical optimization and production defect resolution.</p>
+              <p class="tl-tech">JavaScript · React · Performance</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
+        <div class="section-head project-section-head"><div><p class="eyebrow">Engineering samples / built to explore</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for mobile products, payment operations, offline workflows, subscriptions, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
+        <div class="project-grid">
+          <article class="project-card showcase-card staypaw-card" id="staypaw" aria-labelledby="staypaw-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/staypaw-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw desktop screenshot">
+                <div class="preview-topline"><span>06 / EXPO MOBILE</span><span>Booking → care → pickup</span></div>
+                <img src="assets/projects/staypaw-desktop.jpg" alt="StayPaw desktop home with a 3D pet diorama, a saved reservation and boarding and daycare options" width="1440" height="888" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/staypaw-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw mobile booking screenshot"><img src="assets/projects/staypaw-mobile.jpg" alt="StayPaw Expo mobile booking sheet with pet selection, dates, enrichment and a quoted total" width="390" height="843" loading="lazy" /><span>Booking sheet ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="staypaw-title">StayPaw</h3><span class="project-status">Expo app · live web demo</span></div>
+              <p class="project-promise">Good days. Happy stays.</p>
+              <p>I built StayPaw around the whole stay: booking and deposits, care updates that survive a restart, and an authorized pickup. Customers, staff and managers share the same typed workflow in an Expo monorepo.</p>
+              <ul class="project-tags" aria-label="StayPaw technologies"><li>Expo</li><li>React Native</li><li>TypeScript</li><li>SQLite</li></ul>
+              <p class="project-proof">46 automated tests · passing CI · Android &amp; iOS bundle exports</p>
+              <p class="project-boundary">Test-only stays and payments. Expo Web demo; full source is private. Native-device QA remains.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/staypaw-demo/" target="_blank" rel="noopener" data-cta="staypaw-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/staypaw-demo#try-every-perspective" target="_blank" rel="noopener" data-cta="staypaw-overview">Demo overview ↗</a></div>
+            </div>
+          </article>
+          <article class="project-card showcase-card settledesk-card" id="settledesk" aria-labelledby="settledesk-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/settledesk-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk desktop screenshot">
+                <div class="preview-topline"><span>05 / FINTECH OPERATIONS</span><span>Payments + settlements</span></div>
+                <img src="assets/projects/settledesk-desktop.jpg" alt="SettleDesk merchant dashboard with an emerald balance card, payment volume and settlement status" width="1424" height="1192" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/settledesk-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full SettleDesk mobile screenshot"><img src="assets/projects/settledesk-mobile.jpg" alt="SettleDesk mobile payment sheet with the amount, processor fee, available funds and refund controls" width="375" height="811" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="settledesk-title">SettleDesk</h3><span class="project-status">Live fintech demo</span></div>
+              <p class="project-promise">Money in. Clarity out.</p>
+              <p>A merchant workbench I built to make payment states easier to follow. Collect invoices, separate pending funds from spendable balances, issue partial refunds, and recover failed payouts without losing the audit trail.</p>
+              <ul class="project-tags" aria-label="SettleDesk technologies"><li>TypeScript</li><li>React</li><li>IndexedDB</li></ul>
+              <p class="project-proof">35 automated tests · desktop &amp; mobile browser checks</p>
+              <p class="project-boundary">Synthetic USD transactions. Public browser demo; the source code is private.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/settledesk-demo/" target="_blank" rel="noopener" data-cta="settledesk-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/settledesk-demo/blob/main/docs/demo.md" target="_blank" rel="noopener">Walkthrough</a></div>
+            </div>
+          </article>
+          <article class="project-card showcase-card releaselens-card" id="releaselens" aria-labelledby="releaselens-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/releaselens-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens desktop screenshot">
+                <div class="preview-topline"><span>04 / RELEASE ENGINEERING</span><span>Dashboard + CLI</span></div>
+                <img src="assets/projects/releaselens-desktop.jpg" alt="ReleaseLens dashboard showing six covered checks, two missing requirements, and the evidence inspector" width="1473" height="908" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/releaselens-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full ReleaseLens mobile screenshot"><img src="assets/projects/releaselens-mobile.jpg" alt="ReleaseLens phone layout with candidate selection, review summary and release evidence" width="375" height="811" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="releaselens-title">ReleaseLens</h3><span class="project-status">Live workbench + CLI</span></div>
+              <p class="project-promise">Know what’s missing before a release.</p>
+              <p>A release-evidence workbench that flags missing, stale, and wrong-scope checks. Compare candidates, export clear reports, and verify local artifact files with a CLI powered by the same TypeScript core.</p>
+              <ul class="project-tags" aria-label="ReleaseLens technologies"><li>TypeScript</li><li>React</li><li>Node.js</li></ul>
+              <p class="project-proof">38 automated tests · passing GitHub CI · desktop &amp; mobile browser checks</p>
+              <p class="project-boundary">Synthetic demo evidence. Coverage supports review; it does not approve deployments.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/releaselens/" target="_blank" rel="noopener" data-cta="releaselens-demo">Open live demo ↗</a><a href="https://github.com/pushpendramishra35/releaselens" target="_blank" rel="noopener" data-cta="releaselens-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/releaselens/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div>
+            </div>
+          </article>
+          <article class="project-card showcase-card" id="memberpass" aria-labelledby="memberpass-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/memberpass-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass desktop screenshot">
+                <div class="preview-topline"><span>03 / MEMBERSHIP EXPERIENCE</span><span>React + TypeScript</span></div>
+                <img src="assets/projects/memberpass-desktop.jpg" alt="MemberPass desktop app with a Studio Plus membership pass, studio photograph and monthly plans" width="1424" height="1236" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/memberpass-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full MemberPass mobile screenshot"><img src="assets/projects/memberpass-mobile.jpg" alt="MemberPass mobile layout with navigation, membership status and management actions" width="375" height="844" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="memberpass-title">MemberPass</h3><span class="project-status">Full-stack web demo</span></div>
+              <p class="project-promise">A calm interface. Careful subscription logic.</p>
+              <p>A studio membership app with server-confirmed checkout, cancellation and resumption, purchase restoration, and an event inspector for duplicate or late notifications.</p>
+              <ul class="project-tags" aria-label="MemberPass technologies"><li>React</li><li>TypeScript</li><li>Fastify</li><li>SQLite</li></ul>
+              <p class="project-proof">34 automated tests · desktop &amp; mobile browser checks</p>
+              <p class="project-boundary">Purchases and provider events are simulated. No real charges or native store integration. The live demo runs entirely in your browser.</p>
+              <div class="project-links"><a href="demos/memberpass/" target="_blank" rel="noopener" data-cta="memberpass-demo">Open live demo ↗</a></div>
+            </div>
+          </article>
+          <article class="project-card" id="fieldops" aria-labelledby="fieldops-title">
+            <a class="project-preview fieldops-preview" href="assets/projects/fieldops-desktop.png" target="_blank" rel="noopener" aria-label="Open the full FieldOps screenshot"><div class="preview-topline"><span>01 / MOBILE SYSTEMS</span><span>React Native + Expo</span></div><img src="assets/projects/fieldops-desktop.png" alt="FieldOps desktop demo with work orders, inspection status, and an offline workflow" width="1440" height="1000" loading="lazy" /><span class="preview-expand" aria-hidden="true">↗</span></a>
+            <div class="project-copy"><div class="project-title-row"><h3 id="fieldops-title">FieldOps Mobile</h3><span class="project-status">Live demo</span></div><p class="project-promise">Work continues when the connection doesn’t.</p><p>Offline inspections with photos, a persisted device queue, safe retries after a lost response, and a clear choice when versions conflict.</p><ul class="project-tags" aria-label="FieldOps technologies"><li>React Native</li><li>TypeScript</li><li>Expo</li></ul><p class="project-proof">30 automated tests · desktop &amp; mobile browser checks</p><div class="project-links"><a href="demos/fieldops/" target="_blank" rel="noopener" data-cta="fieldops-demo">Open live demo ↗</a><a href="demos/fieldops/handover/" target="_blank" rel="noopener" data-cta="fieldops-handover-demo">Try a home inspection ↗</a></div></div>
+          </article>
+          <article class="project-card" id="offline-diagnostics" aria-labelledby="diagnostics-title">
+            <a class="project-preview diagnostics-preview" href="assets/projects/offline-diagnostics.jpg" target="_blank" rel="noopener" aria-label="Open the full Offline Diagnostics screenshot"><div class="preview-topline"><span>02 / DEVELOPER TOOLING</span><span>Framework-independent</span></div><img src="assets/projects/offline-diagnostics.jpg" alt="Offline Diagnostics workbench showing retry transitions and a payload-free support report" width="1425" height="878" loading="lazy" /><span class="preview-expand" aria-hidden="true">↗</span></a>
+            <div class="project-copy"><div class="project-title-row"><h3 id="diagnostics-title">Offline Diagnostics</h3><span class="project-status">TypeScript library</span></div><p class="project-promise">Understand the queue. Keep payloads private.</p><p>A small observer for offline work: bounded event history, typed states, and support reports that leave out notes, photos, and original operation IDs.</p><ul class="project-tags" aria-label="Offline Diagnostics technologies"><li>TypeScript</li><li>ESM + CommonJS</li><li>React adapter</li></ul><p class="project-proof">6 core tests · installed-package checks · zero runtime dependencies</p><div class="project-links"><a href="https://github.com/pushpendramishra35/offline-diagnostics" target="_blank" rel="noopener" data-cta="diagnostics-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/offline-diagnostics#try-it" target="_blank" rel="noopener">Workbench &amp; setup →</a><a href="https://github.com/pushpendramishra35/offline-diagnostics/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div></div>
+          </article>
+        </div>
+        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. StayPaw, SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
       </section>
 
       <!-- ============ CAPABILITIES ============ -->
