@@ -15,7 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css?v=20261228-polish3" />
-    <link rel="stylesheet" href="spatial.css?v=portfolio-review-2" />
+    <link rel="stylesheet" href="spatial.css?v=purchasing-1" />
     <script src="spatial.js" defer></script>
     <noscript><style>@media(max-width:1080px){.site-header{flex-wrap:wrap}.nav{position:static;display:flex;flex-direction:row;flex-wrap:wrap;order:3;width:100%;opacity:1;visibility:visible;transform:none;pointer-events:auto;box-shadow:none}.nav-toggle{display:none}}</style></noscript>
     <script>
@@ -333,8 +333,27 @@
       </section>
 
       <section class="section featured-projects" id="projects" aria-labelledby="projects-title">
-        <div class="section-head project-section-head"><div><p class="eyebrow">Engineering samples / built to explore</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for mobile products, payment operations, offline workflows, subscriptions, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
+        <div class="section-head project-section-head"><div><p class="eyebrow">Engineering samples / built to explore</p><h2 id="projects-title">Public projects you can run.</h2></div><p class="section-sub">Public demos for mobile products, workflow automation, payment operations, offline workflows, subscriptions, and release reviews. Explore the interfaces, run the demos, and inspect the decisions behind them.</p></div>
         <div class="project-grid">
+          <article class="project-card showcase-card purchasing-card" id="purchasing-agent" aria-labelledby="purchasing-title">
+            <div class="showcase-media">
+              <a class="project-preview showcase-preview" href="assets/projects/purchasing-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full Purchasing Agent desktop screenshot">
+                <div class="preview-topline"><span>07 / WORKFLOW AUTOMATION</span><span>Request → draft → approval</span></div>
+                <img src="assets/projects/purchasing-desktop.jpg" alt="Purchasing Agent page with a material request on the left and a drafted order on the right, held until an unusual quantity is confirmed" width="1280" height="900" loading="lazy" />
+                <span class="preview-expand" aria-hidden="true">↗</span>
+              </a>
+              <a class="showcase-phone" href="assets/projects/purchasing-mobile.jpg" target="_blank" rel="noopener" aria-label="Open the full Purchasing Agent mobile screenshot"><img src="assets/projects/purchasing-mobile.jpg" alt="Purchasing Agent phone layout with a drafted order and the approval buttons" width="390" height="844" loading="lazy" /><span>Mobile view ↗</span></a>
+            </div>
+            <div class="project-copy">
+              <div class="project-title-row"><h3 id="purchasing-title">Purchasing Agent</h3><span class="project-status">n8n workflow · live web demo</span></div>
+              <p class="project-promise">It drafts the order. A person approves it.</p>
+              <p>An n8n workflow for an electrical contractor. It reads a material request in plain words, asks about anything unclear, drafts one order per vendor, and waits for a named person before anything goes out.</p>
+              <ul class="project-tags" aria-label="Purchasing Agent technologies"><li>n8n</li><li>JavaScript</li><li>Node.js</li></ul>
+              <p class="project-proof">23 automated tests · every path run in n8n 2.50.24 · desktop &amp; mobile browser checks</p>
+              <p class="project-boundary">Made-up catalogue, prices and vendors. The page runs the workflow's rules in your browser, without a live n8n or a language model. Source is private.</p>
+              <div class="project-links"><a href="https://pushpendramishra35.github.io/n8n-purchasing-demo/" target="_blank" rel="noopener" data-cta="purchasing-demo">Open live demo ↗</a></div>
+            </div>
+          </article>
           <article class="project-card showcase-card staypaw-card" id="staypaw" aria-labelledby="staypaw-title">
             <div class="showcase-media">
               <a class="project-preview showcase-preview" href="assets/projects/staypaw-desktop.jpg" target="_blank" rel="noopener" aria-label="Open the full StayPaw desktop screenshot">
@@ -420,7 +439,7 @@
             <div class="project-copy"><div class="project-title-row"><h3 id="diagnostics-title">Offline Diagnostics</h3><span class="project-status">TypeScript library</span></div><p class="project-promise">Understand the queue. Keep payloads private.</p><p>A small observer for offline work: bounded event history, typed states, and support reports that leave out notes, photos, and original operation IDs.</p><ul class="project-tags" aria-label="Offline Diagnostics technologies"><li>TypeScript</li><li>ESM + CommonJS</li><li>React adapter</li></ul><p class="project-proof">6 core tests · installed-package checks · zero runtime dependencies</p><div class="project-links"><a href="https://github.com/pushpendramishra35/offline-diagnostics" target="_blank" rel="noopener" data-cta="diagnostics-source">View repository ↗</a><a href="https://github.com/pushpendramishra35/offline-diagnostics#try-it" target="_blank" rel="noopener">Workbench &amp; setup →</a><a href="https://github.com/pushpendramishra35/offline-diagnostics/blob/main/docs/verification.md" target="_blank" rel="noopener">Validation notes</a></div></div>
           </article>
         </div>
-        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. StayPaw, SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
+        <p class="sample-boundary">Original engineering samples with synthetic data, separate from the production case studies. Purchasing Agent, StayPaw, SettleDesk, ReleaseLens, MemberPass and FieldOps open as live demos. Each project describes its implementation and validation limits.</p>
       </section>
 
       <!-- ============ CAPABILITIES ============ -->

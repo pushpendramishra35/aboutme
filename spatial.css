@@ -916,6 +916,10 @@ article[id] {
 
 
 /* StayPaw pairs the shared project layout with its cream and pine identity. */
+.purchasing-card .showcase-media { background: #dde3e6; }
+.purchasing-card .showcase-preview { background: transparent; }
+.purchasing-card .preview-topline { color: #16242d; }
+.purchasing-card .showcase-phone { border-color: #16242d; background: #16242d; }
 .staypaw-card .showcase-media { background: #e7eddf; }
 .staypaw-card .showcase-preview { background: transparent; }
 .staypaw-card .preview-topline { color: #173f35; }
